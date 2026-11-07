@@ -1,3 +1,4 @@
+pub mod diff;
 pub mod discovery;
 pub mod errors;
 pub mod git;
