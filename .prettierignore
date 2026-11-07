@@ -1,0 +1,8 @@
+package-lock.json
+dist
+node_modules
+src-tauri/target
+src-tauri/gen
+src-tauri/icons
+tmp
+.superpowers
