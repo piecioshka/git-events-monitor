@@ -2,11 +2,13 @@ use crate::diff::{diff_refs, summarize, to_events};
 use crate::discovery::{discover, FoundRepo};
 use crate::git;
 use crate::model::{
-    AccessError, PersistedRepo, PersistedState, RefMap, RepoEvent, RepoStatus, Settings, Snapshot,
+    AccessError, AccessErrorKind, PersistedRepo, PersistedState, RefMap, RepoEvent, RepoStatus,
+    Settings, Snapshot,
 };
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
+use tokio::task::JoinError;
 
 const MAX_CONCURRENT: usize = 4;
 const MAX_EVENTS: usize = 50;
@@ -53,6 +55,20 @@ async fn check_repo(found: FoundRepo, timeout: Duration) -> RepoOutcome {
     }
 }
 
+/// A repo task that panicked or was cancelled is reported as an internal error,
+/// so it does not look like a repo without a remote.
+fn outcome_from_join(joined: Result<RepoOutcome, JoinError>, found: &FoundRepo) -> RepoOutcome {
+    joined.unwrap_or_else(|_| RepoOutcome {
+        found: found.clone(),
+        remote_url: None,
+        has_remote: false,
+        refs: Err(AccessError {
+            kind: AccessErrorKind::Other,
+            message: "internal error".into(),
+        }),
+    })
+}
+
 impl Monitor {
     pub fn new() -> Self {
         Monitor
@@ -78,15 +94,7 @@ impl Monitor {
         }
         let mut outcomes = Vec::new();
         for (handle, repo) in handles.into_iter().zip(found.iter()) {
-            match handle.await {
-                Ok(outcome) => outcomes.push(outcome),
-                Err(_) => outcomes.push(RepoOutcome {
-                    found: repo.clone(),
-                    remote_url: None,
-                    has_remote: false,
-                    refs: Ok(None),
-                }),
-            }
+            outcomes.push(outcome_from_join(handle.await, repo));
         }
 
         // Drop state for repos that are no longer discovered.
@@ -149,14 +157,12 @@ impl Monitor {
         }
 
         let persisted: PersistedRepo = state.repos.get(&key).cloned().unwrap_or_default();
-        let (latest_remote, local_head) = if has_remote {
-            (
-                git::latest_remote_commit(&found.path).await,
-                git::local_head(&found.path).await,
-            )
+        let latest_remote = if has_remote {
+            git::latest_remote_commit(&found.path).await
         } else {
-            (None, git::local_head(&found.path).await)
+            None
         };
+        let local_head = git::local_head(&found.path).await;
         RepoStatus {
             path: key,
             name: found.name.clone(),
@@ -181,7 +187,7 @@ fn path_key(found: &FoundRepo) -> String {
 mod tests {
     use super::*;
     use crate::git::test_support::*;
-    use crate::model::{AccessErrorKind, Language};
+    use crate::model::Language;
     use std::sync::Mutex;
 
     #[derive(Default)]
@@ -323,6 +329,21 @@ mod tests {
         let snap = m.run_cycle(&s, &mut state, &rec, T).await;
         assert!(snap.repos.is_empty());
         assert!(state.repos.is_empty());
+    }
+
+    #[tokio::test]
+    async fn panicked_repo_task_surfaces_internal_error() {
+        let found = FoundRepo {
+            path: "/nowhere/x".into(),
+            workspace: "/nowhere".into(),
+            relative_path: "x".into(),
+            name: "x".into(),
+        };
+        let joined = tokio::spawn(async { panic!("boom") }).await;
+        let outcome = outcome_from_join(joined, &found);
+        let err = outcome.refs.unwrap_err();
+        assert_eq!(err.kind, AccessErrorKind::Other);
+        assert_eq!(err.message, "internal error");
     }
 
     #[tokio::test]

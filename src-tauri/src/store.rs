@@ -34,6 +34,11 @@ fn save<T: Serialize>(dir: &Path, file: &str, value: &T) -> io::Result<()> {
     std::fs::rename(&tmp, dir.join(file))
 }
 
+/// False on first run (no settings saved yet).
+pub fn has_settings(dir: &Path) -> bool {
+    dir.join(SETTINGS_FILE).exists()
+}
+
 pub fn load_settings(dir: &Path) -> Settings {
     load::<Settings>(&dir.join(SETTINGS_FILE)).sanitized()
 }
@@ -90,7 +95,9 @@ mod tests {
             workspaces: vec!["/x".into()],
             ..Settings::default()
         };
+        assert!(!has_settings(dir.path()));
         save_settings(dir.path(), &s).unwrap();
+        assert!(has_settings(dir.path()));
         assert_eq!(load_settings(dir.path()), s);
         assert!(!dir.path().join("settings.json.tmp").exists());
     }
