@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  intervalUnit,
   describeEvent,
   errorLabel,
   formatAheadBehind,
@@ -112,5 +113,24 @@ describe("errorLabel", () => {
     expect(errorLabel("vpn")).toBe("Brak dostępu - czy VPN jest podłączony?");
     expect(errorLabel("sshKey")).toBe("Brak dostępu - brak klucza SSH");
     expect(errorLabel("other")).toBe("Błąd pobierania");
+  });
+});
+
+describe("intervalUnit", () => {
+  it("uses English singular and plural", () => {
+    setLanguage("en");
+    expect(intervalUnit(1)).toBe("minute");
+    expect(intervalUnit(5)).toBe("minutes");
+  });
+
+  it("uses Polish forms matching the number", () => {
+    setLanguage("pl");
+    expect(intervalUnit(1)).toBe("minutę");
+    expect(intervalUnit(2)).toBe("minuty");
+    expect(intervalUnit(4)).toBe("minuty");
+    expect(intervalUnit(5)).toBe("minut");
+    expect(intervalUnit(12)).toBe("minut");
+    expect(intervalUnit(22)).toBe("minuty");
+    expect(intervalUnit(120)).toBe("minut");
   });
 });

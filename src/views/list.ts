@@ -124,7 +124,7 @@ function details(repo: RepoStatus): HTMLElement {
   if (repo.error !== null) {
     detailRow(list, t("detailsError"), repo.error.message, "is-error is-pre");
   }
-  box.append(list, el("h3", "details-heading", t("detailsEvents")));
+  box.append(list, el("p", "details-heading", t("detailsEvents")));
   if (repo.events.length === 0) {
     box.append(el("p", "details-empty", t("detailsNoEvents")));
     return box;
@@ -227,6 +227,7 @@ export function createListView(
         : "";
     filterBox.hidden =
       state === "noWorkspaces" || current.snapshot.repos.length === 0;
+    const scrollTop = body.scrollTop;
     body.replaceChildren();
     switch (state) {
       case "noWorkspaces": {
@@ -253,6 +254,7 @@ export function createListView(
         const list = el("ul", "repo-list");
         list.append(...visible.map(repoItem));
         body.append(list);
+        body.scrollTop = scrollTop;
       }
     }
   };

@@ -8,6 +8,7 @@ import {
   onSystemThemeChange,
   oppositeTheme,
 } from "./theme";
+import { createSaveQueue, type SaveQueue } from "./save-queue";
 import { createTopbar, type Topbar } from "./topbar";
 import { createListView, type ListView } from "./views/list";
 import { createSettingsView } from "./views/settings";
@@ -21,6 +22,7 @@ interface App {
   root: HTMLElement;
   settings: Settings;
   snapshot: Snapshot;
+  saves: SaveQueue<Settings>;
   route: Route;
   saveError: string | null;
   topbar: Topbar | null;
@@ -48,19 +50,55 @@ function applySettings(settings: Settings): void {
   applyTheme(settings.theme);
 }
 
-async function save(app: App, next: Settings): Promise<void> {
-  try {
-    app.settings = await app.backend.saveSettings(next);
-    app.saveError = null;
-  } catch (error) {
-    app.saveError = String(error);
+async function save(
+  app: App,
+  update: (current: Settings) => Settings,
+): Promise<void> {
+  const result = await app.saves.enqueue(update);
+  // Only the last save of a burst re-renders, so the view never shows a stale value.
+  if (app.saves.pending() > 0) {
+    return;
   }
+  app.settings = result.value;
+  app.saveError = result.error;
   applySettings(app.settings);
   render(app);
 }
 
+const SCROLL_CONTAINERS = [".settings-body", ".list-body"];
+
+function scrollOffsets(root: HTMLElement): Map<string, number> {
+  const offsets = new Map<string, number>();
+  for (const selector of SCROLL_CONTAINERS) {
+    const container = root.querySelector(selector);
+    if (container) {
+      offsets.set(selector, container.scrollTop);
+    }
+  }
+  return offsets;
+}
+
+function restoreScroll(
+  root: HTMLElement,
+  before: Map<string, number>,
+  previousRoute: Route,
+  route: Route,
+): void {
+  if (previousRoute !== route) {
+    return;
+  }
+  for (const [selector, top] of before) {
+    const container = root.querySelector(selector);
+    if (container) {
+      container.scrollTop = top;
+    }
+  }
+}
+
 function render(app: App): void {
   const route = currentRoute();
+  const previousRoute = app.route;
+  const offsets = scrollOffsets(app.root);
   app.route = route;
   app.topbar = createTopbar(
     app.settings.language,
@@ -69,15 +107,15 @@ function render(app: App): void {
     {
       checkNow: () => void app.backend.checkNow(),
       toggleLanguage: () =>
-        void save(app, {
-          ...app.settings,
-          language: app.settings.language === "en" ? "pl" : "en",
-        }),
+        void save(app, (current) => ({
+          ...current,
+          language: current.language === "en" ? "pl" : "en",
+        })),
       toggleTheme: () =>
-        void save(app, {
-          ...app.settings,
+        void save(app, (current) => ({
+          ...current,
           theme: oppositeTheme(currentTheme()),
-        }),
+        })),
       openSettings: () =>
         navigate(app, route === "settings" ? "list" : "settings"),
     },
@@ -89,7 +127,7 @@ function render(app: App): void {
       settings: app.settings,
       theme: currentTheme(),
       saveError: app.saveError,
-      save: (next) => void save(app, next),
+      save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
       back: () => navigate(app, "list"),
     });
@@ -100,6 +138,7 @@ function render(app: App): void {
     view = app.listView.element;
   }
   app.root.replaceChildren(app.topbar.element, view);
+  restoreScroll(app.root, offsets, previousRoute, route);
 }
 
 function escape(app: App): void {
@@ -115,47 +154,60 @@ function escape(app: App): void {
 
 async function start(root: HTMLElement): Promise<void> {
   const backend = await loadBackend();
-  const [settings, snapshot] = await Promise.all([
+  // Subscribe before the first fetch so no snapshot is lost in between.
+  let app: App | null = null;
+  let early: Snapshot | null = null;
+  await backend.onSnapshot((next) => {
+    if (!app) {
+      early = next;
+      return;
+    }
+    app.snapshot = next;
+    app.topbar?.setChecking(next.checking);
+    app.listView?.update(app.settings, next);
+  });
+  const [settings, fetched] = await Promise.all([
     backend.getSettings(),
     backend.getSnapshot(),
   ]);
-  const app: App = {
+  const ready: App = {
     backend,
     root,
     settings,
-    snapshot,
+    snapshot: fetched,
+    saves: createSaveQueue(settings, (next) => backend.saveSettings(next)),
     route: currentRoute(),
     saveError: null,
     topbar: null,
     listView: null,
   };
+  app = ready;
+  if (early !== null) {
+    // An event raced the first fetch; read the state again to be sure.
+    ready.snapshot = await backend.getSnapshot();
+  }
   applySettings(settings);
-  render(app);
+  render(ready);
 
   window.addEventListener("hashchange", () => {
-    if (currentRoute() !== app.route) {
-      render(app);
+    if (currentRoute() !== ready.route) {
+      render(ready);
     }
   });
-  onSystemThemeChange(() => render(app));
-  await backend.onSnapshot((next) => {
-    app.snapshot = next;
-    app.topbar?.setChecking(next.checking);
-    app.listView?.update(app.settings, next);
-  });
+  onSystemThemeChange(() => render(ready));
   await backend.onNavigate((route) => {
     if (route === "settings") {
-      navigate(app, "settings");
+      navigate(ready, "settings");
     }
   });
   installShortcuts({
     focusFilter: () => {
-      navigate(app, "list");
-      app.listView?.focusFilter();
+      navigate(ready, "list");
+      ready.listView?.focusFilter();
     },
     checkNow: () => void backend.checkNow(),
-    settings: () => navigate(app, "settings"),
-    escape: () => escape(app),
+    settings: () => navigate(ready, "settings"),
+    escape: () => escape(ready),
   });
 }
 

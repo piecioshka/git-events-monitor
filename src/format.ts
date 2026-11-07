@@ -81,3 +81,11 @@ export function errorLabel(kind: AccessErrorKind): string {
       return t("errorOther");
   }
 }
+
+/** Unit text after the interval number: "minute(s)" / "minutę", "minuty", "minut". */
+export function intervalUnit(minutes: number): string {
+  if (getLanguage() === "pl") {
+    return polishPlural(minutes, "minutę", "minuty", "minut");
+  }
+  return minutes === 1 ? "minute" : "minutes";
+}

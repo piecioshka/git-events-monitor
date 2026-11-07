@@ -1,5 +1,6 @@
 import type { Language, Settings, Theme } from "../api";
 import { el, iconButton } from "../dom";
+import { intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
 import {
@@ -14,7 +15,7 @@ export interface SettingsViewDeps {
   settings: Settings;
   theme: Theme;
   saveError: string | null;
-  save(next: Settings): void;
+  save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
   back(): void;
 }
@@ -42,7 +43,8 @@ function toggleRow(
   input.setAttribute("role", "switch");
   input.checked = deps.settings[key];
   input.addEventListener("change", () => {
-    deps.save({ ...deps.settings, [key]: input.checked });
+    const checked = input.checked;
+    deps.save((current) => ({ ...current, [key]: checked }));
   });
   row.append(el("span", "settings-label", t(label)), input);
   return row;
@@ -60,10 +62,10 @@ function workspacesSection(deps: SettingsViewDeps): HTMLElement {
       icon("trash"),
     );
     remove.addEventListener("click", () => {
-      deps.save({
-        ...deps.settings,
-        workspaces: removeWorkspace(deps.settings.workspaces, path),
-      });
+      deps.save((current) => ({
+        ...current,
+        workspaces: removeWorkspace(current.workspaces, path),
+      }));
     });
     item.append(text, remove);
     list.append(item);
@@ -81,10 +83,10 @@ function workspacesSection(deps: SettingsViewDeps): HTMLElement {
       return;
     }
     if (picked.length > 0) {
-      deps.save({
-        ...deps.settings,
-        workspaces: addWorkspaces(deps.settings.workspaces, picked),
-      });
+      deps.save((current) => ({
+        ...current,
+        workspaces: addWorkspaces(current.workspaces, picked),
+      }));
     }
   });
 
@@ -104,6 +106,11 @@ function intervalRow(deps: SettingsViewDeps): HTMLElement {
   input.step = "1";
   input.inputMode = "numeric";
   input.value = String(deps.settings.intervalMinutes);
+  const unit = el(
+    "span",
+    "settings-unit",
+    intervalUnit(deps.settings.intervalMinutes),
+  );
   input.addEventListener("change", () => {
     const minutes = parseInterval(input.value);
     if (minutes === null) {
@@ -114,14 +121,10 @@ function intervalRow(deps: SettingsViewDeps): HTMLElement {
     input.value = String(minutes);
     input.classList.remove("is-invalid");
     if (minutes !== deps.settings.intervalMinutes) {
-      deps.save({ ...deps.settings, intervalMinutes: minutes });
+      deps.save((current) => ({ ...current, intervalMinutes: minutes }));
     }
   });
-  label.append(
-    el("span", "settings-label", t("interval")),
-    input,
-    el("span", "settings-unit", t("minutes")),
-  );
+  label.append(el("span", "settings-label", t("interval")), input, unit);
   row.append(label);
   return row;
 }
@@ -160,7 +163,7 @@ function languageSection(deps: SettingsViewDeps): HTMLElement {
         t(option.label),
         option.flag,
         deps.settings.language === option.lang,
-        () => deps.save({ ...deps.settings, language: option.lang }),
+        () => deps.save((current) => ({ ...current, language: option.lang })),
       ),
     );
   }
@@ -184,7 +187,7 @@ function themeSection(deps: SettingsViewDeps): HTMLElement {
         t(option.label),
         icon(option.icon),
         deps.theme === option.theme,
-        () => deps.save({ ...deps.settings, theme: option.theme }),
+        () => deps.save((current) => ({ ...current, theme: option.theme })),
       ),
     );
   }
