@@ -223,23 +223,20 @@ pub async fn count_commits(repo: &Path, old: &str, new: &str) -> Option<u32> {
         .ok()
 }
 
-/// `Some(false)` when `old` is not an ancestor (exit 1); `None` on git error or timeout.
+/// `Some(false)` when `old` is not an ancestor (exit 1, no stderr); `None` on git error or timeout.
 pub async fn is_ancestor(repo: &Path, old: &str, new: &str) -> Option<bool> {
-    let mut cmd = Command::new("git");
-    cmd.args(["merge-base", "--is-ancestor", old, new])
-        .current_dir(repo)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .kill_on_drop(true);
-    let status = tokio::time::timeout(QUERY_TIMEOUT, cmd.status())
-        .await
-        .ok()?
-        .ok()?;
-    match status.code() {
-        Some(0) => Some(true),
-        Some(1) => Some(false),
-        _ => None,
+    let out = run_git(
+        repo,
+        &["merge-base", "--is-ancestor", old, new],
+        QUERY_TIMEOUT,
+    )
+    .await;
+    if out.ok {
+        Some(true)
+    } else if !out.timed_out && out.stderr.trim().is_empty() {
+        Some(false)
+    } else {
+        None
     }
 }
 
