@@ -1,4 +1,6 @@
 pub mod discovery;
+pub mod errors;
+pub mod git;
 pub mod model;
 
 use tauri_plugin_autostart::MacosLauncher;
