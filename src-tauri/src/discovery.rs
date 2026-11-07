@@ -33,7 +33,13 @@ pub fn discover(workspaces: &[String]) -> Vec<FoundRepo> {
 }
 
 fn walk(root: &Path, dir: &Path, depth: usize, out: &mut Vec<FoundRepo>) {
-    let Ok(meta) = fs::symlink_metadata(dir) else {
+    // The workspace root may be a symlink to a directory; children are never followed.
+    let meta = if depth == 0 {
+        fs::metadata(dir)
+    } else {
+        fs::symlink_metadata(dir)
+    };
+    let Ok(meta) = meta else {
         return;
     };
     if !meta.is_dir() {
@@ -151,6 +157,24 @@ mod tests {
         let repos = discover(&ws(&t));
         let rel: Vec<_> = repos.iter().map(|r| r.relative_path.as_str()).collect();
         assert_eq!(rel, vec!["1/2/3/4/5/6"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_workspace_root_is_walked() {
+        let t = TempDir::new().unwrap();
+        mkdir(t.path(), "real/a/.git");
+        mkdir(t.path(), "real/link_target/b/.git");
+        let link = t.path().join("ws");
+        std::os::unix::fs::symlink(t.path().join("real"), &link).unwrap();
+        std::os::unix::fs::symlink(
+            t.path().join("real/link_target"),
+            t.path().join("real/child_link"),
+        )
+        .unwrap();
+        let repos = discover(&[link.to_string_lossy().into_owned()]);
+        let rel: Vec<_> = repos.iter().map(|r| r.relative_path.as_str()).collect();
+        assert_eq!(rel, vec!["a", "link_target/b"]);
     }
 
     #[test]

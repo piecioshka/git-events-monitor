@@ -54,10 +54,18 @@ fn change_name(change: &RefChange) -> &str {
     }
 }
 
+const TAG_PREFIX: &str = "refs/remote-tags/";
+
+fn is_tag(full: &str) -> bool {
+    full.starts_with(TAG_PREFIX)
+}
+
+/// `refs/remotes/origin/main` -> `origin/main`; `refs/remote-tags/origin/v1` -> `v1`.
 fn short_name(full: &str) -> &str {
-    full.strip_prefix("refs/remotes/")
-        .or_else(|| full.strip_prefix("refs/tags/"))
-        .unwrap_or(full)
+    if let Some(rest) = full.strip_prefix(TAG_PREFIX) {
+        return rest.split_once('/').map_or(rest, |(_, tag)| tag);
+    }
+    full.strip_prefix("refs/remotes/").unwrap_or(full)
 }
 
 fn event(kind: EventKind, full: &str, count: Option<u32>, at: i64) -> RepoEvent {
@@ -69,13 +77,13 @@ fn event(kind: EventKind, full: &str, count: Option<u32>, at: i64) -> RepoEvent 
     }
 }
 
-/// Turns ref changes into events. Moved tags produce no event.
+/// Turns ref changes into events.
 pub async fn to_events(repo: &Path, changes: &[RefChange], now: i64) -> Vec<RepoEvent> {
     let mut events = Vec::new();
     for change in changes {
         match change {
             RefChange::Created { name, .. } => {
-                let kind = if name.starts_with("refs/tags/") {
+                let kind = if is_tag(name) {
                     EventKind::NewTag
                 } else {
                     EventKind::NewBranch
@@ -83,7 +91,7 @@ pub async fn to_events(repo: &Path, changes: &[RefChange], now: i64) -> Vec<Repo
                 events.push(event(kind, name, None, now));
             }
             RefChange::Deleted { name } => {
-                let kind = if name.starts_with("refs/tags/") {
+                let kind = if is_tag(name) {
                     EventKind::DeletedTag
                 } else {
                     EventKind::DeletedBranch
@@ -91,14 +99,17 @@ pub async fn to_events(repo: &Path, changes: &[RefChange], now: i64) -> Vec<Repo
                 events.push(event(kind, name, None, now));
             }
             RefChange::Updated { name, old, new } => {
-                if name.starts_with("refs/tags/") {
+                if is_tag(name) {
+                    events.push(event(EventKind::MovedTag, name, None, now));
                     continue;
                 }
-                if is_ancestor(repo, old, new).await {
-                    let count = count_commits(repo, old, new).await;
-                    events.push(event(EventKind::NewCommits, name, count, now));
-                } else {
-                    events.push(event(EventKind::ForcePush, name, None, now));
+                match is_ancestor(repo, old, new).await {
+                    Some(false) => events.push(event(EventKind::ForcePush, name, None, now)),
+                    Some(true) => {
+                        let count = count_commits(repo, old, new).await;
+                        events.push(event(EventKind::NewCommits, name, count, now));
+                    }
+                    None => events.push(event(EventKind::NewCommits, name, None, now)),
                 }
             }
         }
@@ -140,6 +151,8 @@ fn describe(event: &RepoEvent, lang: Language) -> String {
         (EventKind::NewTag, Language::Pl) => format!("nowy tag {b}"),
         (EventKind::DeletedTag, Language::En) => format!("deleted tag {b}"),
         (EventKind::DeletedTag, Language::Pl) => format!("usunięty tag {b}"),
+        (EventKind::MovedTag, Language::En) => format!("moved tag {b}"),
+        (EventKind::MovedTag, Language::Pl) => format!("przesunięty tag {b}"),
     }
 }
 
@@ -163,9 +176,8 @@ pub fn summarize(repo_name: &str, events: &[RepoEvent], lang: Language) -> (Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::fetch;
-    use crate::git::snapshot_refs;
     use crate::git::test_support::*;
+    use crate::git::{current_refs, fetch};
     use std::time::Duration;
 
     fn map(entries: &[(&str, &str)]) -> RefMap {
@@ -190,11 +202,18 @@ mod tests {
             ("refs/remotes/origin/main", "a"),
             ("refs/remotes/origin/gone", "b"),
         ]);
-        let new = map(&[("refs/remotes/origin/main", "c"), ("refs/tags/v1", "d")]);
+        let new = map(&[
+            ("refs/remotes/origin/main", "c"),
+            ("refs/remote-tags/origin/v1", "d"),
+        ]);
         let changes = diff_refs(&old, &new);
         assert_eq!(
             changes,
             vec![
+                RefChange::Created {
+                    name: "refs/remote-tags/origin/v1".into(),
+                    sha: "d".into()
+                },
                 RefChange::Deleted {
                     name: "refs/remotes/origin/gone".into()
                 },
@@ -202,10 +221,6 @@ mod tests {
                     name: "refs/remotes/origin/main".into(),
                     old: "a".into(),
                     new: "c".into()
-                },
-                RefChange::Created {
-                    name: "refs/tags/v1".into(),
-                    sha: "d".into()
                 },
             ]
         );
@@ -254,6 +269,46 @@ mod tests {
     }
 
     #[test]
+    fn summarize_moved_tag_and_missing_count() {
+        let events = [
+            ev(EventKind::MovedTag, "v1", None),
+            ev(EventKind::NewCommits, "origin/main", None),
+        ];
+        let (_, en) = summarize("r", &events, Language::En);
+        assert_eq!(en, "moved tag v1, new commits on origin/main");
+        let (_, pl) = summarize("r", &events, Language::Pl);
+        assert_eq!(pl, "przesunięty tag v1, nowe commity na origin/main");
+    }
+
+    #[tokio::test]
+    async fn unknown_old_sha_is_not_force_push() {
+        let f = Fixture::new();
+        let head = git(&f.clone, &["rev-parse", "HEAD"]).trim().to_string();
+        let changes = [RefChange::Updated {
+            name: "refs/remotes/origin/main".into(),
+            old: "0123456789012345678901234567890123456789".into(),
+            new: head,
+        }];
+        let events = to_events(&f.clone, &changes, 1).await;
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].kind, EventKind::NewCommits);
+        assert_eq!(events[0].count, None);
+    }
+
+    #[tokio::test]
+    async fn moved_tag_event() {
+        let f = Fixture::new();
+        let changes = [RefChange::Updated {
+            name: "refs/remote-tags/origin/v1".into(),
+            old: "a".into(),
+            new: "b".into(),
+        }];
+        let events = to_events(&f.clone, &changes, 1).await;
+        assert_eq!(events[0].kind, EventKind::MovedTag);
+        assert_eq!(events[0].ref_name, "v1");
+    }
+
+    #[test]
     fn summarize_pl_other_kinds() {
         let events = [
             ev(EventKind::ForcePush, "origin/x", None),
@@ -285,6 +340,8 @@ mod tests {
     #[tokio::test]
     async fn to_events_detects_force_push() {
         let f = Fixture::new();
+        let t = Duration::from_secs(20);
+        let s0 = current_refs(&f.clone, t).await.unwrap();
         let other = f.second_clone("other");
         commit_file(&other, "b.txt", "2", "second");
         git(&other, &["push", "-q", "origin", "main"]);
@@ -293,10 +350,8 @@ mod tests {
         git(&other, &["checkout", "-q", "-b", "feature"]);
         git(&other, &["push", "-q", "origin", "feature"]);
 
-        let t = Duration::from_secs(20);
-        let s0 = snapshot_refs(&f.clone).await;
         fetch(&f.clone, t).await.unwrap();
-        let s1 = snapshot_refs(&f.clone).await;
+        let s1 = current_refs(&f.clone, t).await.unwrap();
         let events = to_events(&f.clone, &diff_refs(&s0, &s1), 100).await;
         assert!(events.contains(&RepoEvent {
             kind: EventKind::NewCommits,
@@ -318,8 +373,10 @@ mod tests {
         commit_file(&other, "c.txt", "3", "rewritten");
         git(&other, &["push", "-q", "--force", "origin", "main"]);
         git(&other, &["push", "-q", "origin", "--delete", "feature"]);
+        git(&other, &["tag", "-f", "v1"]);
+        git(&other, &["push", "-q", "--force", "origin", "v1"]);
         fetch(&f.clone, t).await.unwrap();
-        let s2 = snapshot_refs(&f.clone).await;
+        let s2 = current_refs(&f.clone, t).await.unwrap();
         let events = to_events(&f.clone, &diff_refs(&s1, &s2), 200).await;
         assert!(events
             .iter()
@@ -327,5 +384,8 @@ mod tests {
         assert!(events
             .iter()
             .any(|e| e.kind == EventKind::DeletedBranch && e.ref_name == "origin/feature"));
+        assert!(events
+            .iter()
+            .any(|e| e.kind == EventKind::MovedTag && e.ref_name == "v1"));
     }
 }

@@ -61,7 +61,7 @@ async fn query(repo: &Path, args: &[&str]) -> Option<String> {
     }
 }
 
-/// Snapshot of remote-tracking branches and tags (symbolic `*/HEAD` refs skipped).
+/// Snapshot of remote-tracking branches (symbolic `*/HEAD` refs skipped).
 pub async fn snapshot_refs(repo: &Path) -> RefMap {
     let mut map = RefMap::new();
     let Some(out) = query(
@@ -70,7 +70,6 @@ pub async fn snapshot_refs(repo: &Path) -> RefMap {
             "for-each-ref",
             "--format=%(refname)%09%(objectname)",
             "refs/remotes",
-            "refs/tags",
         ],
     )
     .await
@@ -90,12 +89,43 @@ pub async fn snapshot_refs(repo: &Path) -> RefMap {
 }
 
 pub async fn fetch(repo: &Path, timeout: Duration) -> Result<(), AccessError> {
-    let out = run_git(repo, &["fetch", "--all", "--prune", "--tags"], timeout).await;
+    let out = run_git(repo, &["fetch", "--all", "--prune"], timeout).await;
     if out.ok {
         Ok(())
     } else {
         Err(classify(&out.stderr, out.timed_out))
     }
+}
+
+/// Remote tags read without writing anything locally:
+/// `refs/remote-tags/<remote>/<tag>` -> sha.
+pub async fn remote_tags(repo: &Path, timeout: Duration) -> Result<RefMap, AccessError> {
+    let mut map = RefMap::new();
+    let Some(remotes) = query(repo, &["remote"]).await else {
+        return Ok(map);
+    };
+    for remote in remotes.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let out = run_git(repo, &["ls-remote", "--tags", "--refs", remote], timeout).await;
+        if !out.ok {
+            return Err(classify(&out.stderr, out.timed_out));
+        }
+        for line in out.stdout.lines() {
+            let Some((sha, name)) = line.split_once('\t') else {
+                continue;
+            };
+            if let Some(tag) = name.strip_prefix("refs/tags/") {
+                map.insert(format!("refs/remote-tags/{remote}/{tag}"), sha.to_string());
+            }
+        }
+    }
+    Ok(map)
+}
+
+/// Remote-tracking branches plus remote tags.
+pub async fn current_refs(repo: &Path, timeout: Duration) -> Result<RefMap, AccessError> {
+    let mut refs = snapshot_refs(repo).await;
+    refs.extend(remote_tags(repo, timeout).await?);
+    Ok(refs)
 }
 
 pub async fn remote_url(repo: &Path) -> Option<String> {
@@ -193,14 +223,24 @@ pub async fn count_commits(repo: &Path, old: &str, new: &str) -> Option<u32> {
         .ok()
 }
 
-pub async fn is_ancestor(repo: &Path, old: &str, new: &str) -> bool {
-    run_git(
-        repo,
-        &["merge-base", "--is-ancestor", old, new],
-        QUERY_TIMEOUT,
-    )
-    .await
-    .ok
+/// `Some(false)` when `old` is not an ancestor (exit 1); `None` on git error or timeout.
+pub async fn is_ancestor(repo: &Path, old: &str, new: &str) -> Option<bool> {
+    let mut cmd = Command::new("git");
+    cmd.args(["merge-base", "--is-ancestor", old, new])
+        .current_dir(repo)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    let status = tokio::time::timeout(QUERY_TIMEOUT, cmd.status())
+        .await
+        .ok()?
+        .ok()?;
+    match status.code() {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -305,7 +345,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn fetch_failure_is_classified() {
+    async fn fetch_from_missing_local_path_is_ssh_key_kind() {
         let f = Fixture::new();
         git(
             &f.clone,
@@ -313,6 +353,37 @@ mod tests {
         );
         let err = fetch(&f.clone, T).await.unwrap_err();
         assert_eq!(err.kind, AccessErrorKind::SshKey);
+    }
+
+    #[tokio::test]
+    async fn current_refs_has_remote_tags_but_not_local_ones() {
+        let f = Fixture::new();
+        git(&f.clone, &["tag", "local-only"]);
+        let other = f.second_clone("other");
+        git(&other, &["tag", "v1"]);
+        git(&other, &["push", "-q", "origin", "v1"]);
+        fetch(&f.clone, T).await.unwrap();
+        let refs = current_refs(&f.clone, T).await.unwrap();
+        assert!(refs.contains_key("refs/remote-tags/origin/v1"));
+        assert!(refs.contains_key("refs/remotes/origin/main"));
+        assert!(!refs.keys().any(|k| k.contains("local-only")));
+        assert!(!refs.keys().any(|k| k.starts_with("refs/tags/")));
+    }
+
+    #[tokio::test]
+    async fn moved_remote_tag_does_not_break_fetch() {
+        let f = Fixture::new();
+        let other = f.second_clone("other");
+        git(&other, &["tag", "v1"]);
+        git(&other, &["push", "-q", "origin", "v1"]);
+        fetch(&f.clone, T).await.unwrap();
+        let before = current_refs(&f.clone, T).await.unwrap()["refs/remote-tags/origin/v1"].clone();
+        commit_file(&other, "m.txt", "m", "moved");
+        git(&other, &["tag", "-f", "v1"]);
+        git(&other, &["push", "-q", "--force", "origin", "v1"]);
+        fetch(&f.clone, T).await.unwrap();
+        let after = current_refs(&f.clone, T).await.unwrap()["refs/remote-tags/origin/v1"].clone();
+        assert_ne!(before, after);
     }
 
     #[tokio::test]
@@ -382,8 +453,10 @@ mod tests {
         commit_file(&f.clone, "y.txt", "y", "y");
         let new = git(&f.clone, &["rev-parse", "HEAD"]).trim().to_string();
         assert_eq!(count_commits(&f.clone, &old, &new).await, Some(2));
-        assert!(is_ancestor(&f.clone, &old, &new).await);
-        assert!(!is_ancestor(&f.clone, &new, &old).await);
+        assert_eq!(is_ancestor(&f.clone, &old, &new).await, Some(true));
+        assert_eq!(is_ancestor(&f.clone, &new, &old).await, Some(false));
+        let bogus = "0123456789012345678901234567890123456789";
+        assert_eq!(is_ancestor(&f.clone, bogus, &new).await, None);
     }
 
     #[tokio::test]

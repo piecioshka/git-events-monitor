@@ -55,6 +55,7 @@ pub enum EventKind {
     DeletedBranch,
     NewTag,
     DeletedTag,
+    MovedTag,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

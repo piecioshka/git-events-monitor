@@ -1,14 +1,13 @@
 use crate::model::{AccessError, AccessErrorKind};
 
-const VPN_PATTERNS: [&str; 5] = [
+const VPN_PATTERNS: [&str; 6] = [
     "could not resolve hostname",
     "operation timed out",
     "connection timed out",
     "no route to host",
     "network is unreachable",
+    "connection refused",
 ];
-
-const VPN_PATTERN_REFUSED: &str = "connection refused";
 
 const SSH_PATTERNS: [&str; 3] = [
     "permission denied (publickey",
@@ -20,9 +19,7 @@ const SSH_PATTERNS: [&str; 3] = [
 pub fn classify(stderr: &str, timed_out: bool) -> AccessError {
     let lower = stderr.to_lowercase();
     let message = first_line(stderr);
-    let is_vpn = timed_out
-        || VPN_PATTERNS.iter().any(|p| lower.contains(p))
-        || lower.contains(VPN_PATTERN_REFUSED);
+    let is_vpn = timed_out || VPN_PATTERNS.iter().any(|p| lower.contains(p));
     let kind = if is_vpn {
         AccessErrorKind::Vpn
     } else if SSH_PATTERNS.iter().any(|p| lower.contains(p)) {
