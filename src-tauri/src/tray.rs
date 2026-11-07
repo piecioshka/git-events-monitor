@@ -153,12 +153,16 @@ pub fn show_window(app: &AppHandle) {
     }
     if let Some(ctx) = ctx {
         ctx.mark_shown();
+        ctx.reset_dialog_open();
     }
     let _ = window.show();
     let _ = window.set_focus();
 }
 
 pub fn hide_window(app: &AppHandle) {
+    if let Some(ctx) = app.try_state::<crate::AppCtx>() {
+        ctx.reset_dialog_open();
+    }
     if let Some(window) = main_window(app) {
         let _ = window.hide();
     }
@@ -169,7 +173,7 @@ fn toggle_window(app: &AppHandle) {
         return;
     };
     if window.is_visible().unwrap_or(false) {
-        let _ = window.hide();
+        hide_window(app);
         return;
     }
     let hidden_at = app

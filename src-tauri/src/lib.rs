@@ -36,7 +36,7 @@ pub struct AppCtx {
     settings: Mutex<Settings>,
     state: tokio::sync::Mutex<PersistedState>,
     snapshot: Mutex<Snapshot>,
-    running: AtomicBool,
+    gate: CheckGate,
     timer: Mutex<Option<JoinHandle<()>>>,
     dialog_open: AtomicBool,
     shown_at: Mutex<Option<Instant>>,
@@ -55,7 +55,7 @@ impl AppCtx {
             settings: Mutex::new(settings),
             state: tokio::sync::Mutex::new(state),
             snapshot: Mutex::new(snapshot),
-            running: AtomicBool::new(false),
+            gate: CheckGate::default(),
             timer: Mutex::new(None),
             dialog_open: AtomicBool::new(false),
             shown_at: Mutex::new(None),
@@ -71,17 +71,62 @@ impl AppCtx {
         *lock(&self.shown_at) = Some(Instant::now());
     }
 
+    /// Called on every show/hide so a missed `set_dialog_open(false)` cannot
+    /// disable blur-hide forever.
+    pub fn reset_dialog_open(&self) {
+        self.dialog_open.store(false, Ordering::SeqCst);
+    }
+
     pub fn hidden_by_blur_at(&self) -> Option<Instant> {
         *lock(&self.hidden_by_blur_at)
     }
 }
 
-/// Resets the `running` flag even if the cycle panics or is cancelled.
-struct RunningGuard<'a>(&'a AtomicBool);
+/// At most one cycle runs; a check requested meanwhile is remembered and run
+/// once after the current cycle (so e.g. a workspace change is never dropped).
+#[derive(Debug, Default)]
+pub struct CheckGate {
+    running: AtomicBool,
+    pending: AtomicBool,
+}
 
-impl Drop for RunningGuard<'_> {
+impl CheckGate {
+    /// True if the caller may start a cycle; otherwise marks a pending recheck.
+    pub fn try_start(&self) -> bool {
+        if self.running.swap(true, Ordering::SeqCst) {
+            self.pending.store(true, Ordering::SeqCst);
+            return false;
+        }
+        true
+    }
+
+    /// Ends the cycle; returns whether a recheck was requested meanwhile.
+    pub fn finish(&self) -> bool {
+        let pending = self.pending.swap(false, Ordering::SeqCst);
+        self.running.store(false, Ordering::SeqCst);
+        pending
+    }
+}
+
+/// Ends a cycle on every path (normal end, panic, cancellation): clears
+/// `checking`, emits the final snapshot, then releases the gate and runs a
+/// pending recheck.
+struct CycleGuard<'a> {
+    app: &'a AppHandle,
+    ctx: &'a AppCtx,
+}
+
+impl Drop for CycleGuard<'_> {
     fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
+        let snapshot = {
+            let mut snapshot = lock(&self.ctx.snapshot);
+            snapshot.checking = false;
+            snapshot.clone()
+        };
+        let _ = self.app.emit(SNAPSHOT_EVENT, &snapshot);
+        if self.ctx.gate.finish() {
+            spawn_check(self.app);
+        }
     }
 }
 
@@ -114,6 +159,7 @@ struct SettingsChanges {
     workspaces: bool,
     language: bool,
     autostart: bool,
+    tray_visible: bool,
 }
 
 fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
@@ -123,17 +169,22 @@ fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
         workspaces: old.workspaces != new.workspaces,
         language: old.language != new.language,
         autostart: old.launch_at_login != new.launch_at_login,
+        tray_visible: old.tray_visible != new.tray_visible,
     }
 }
 
-/// Registers or removes the LaunchAgent. Skipped in debug builds so `npm run dev`
-/// never registers the dev binary as a login item.
-fn apply_autostart(app: &AppHandle, enabled: bool) {
+/// Makes the LaunchAgent match `enabled` (registers or removes it only when it
+/// differs). Skipped in debug builds so `npm run dev` never registers the dev
+/// binary as a login item.
+fn sync_autostart(app: &AppHandle, enabled: bool) {
     if cfg!(debug_assertions) {
         eprintln!("autostart: skipped in debug build (wanted {enabled})");
         return;
     }
     let launcher = app.autolaunch();
+    if launcher.is_enabled().ok() == Some(enabled) {
+        return;
+    }
     let result = if enabled {
         launcher.enable()
     } else {
@@ -146,10 +197,10 @@ fn apply_autostart(app: &AppHandle, enabled: bool) {
 
 async fn run_check(app: &AppHandle) {
     let ctx = app.state::<AppCtx>();
-    if ctx.running.swap(true, Ordering::SeqCst) {
+    if !ctx.gate.try_start() {
         return;
     }
-    let _guard = RunningGuard(&ctx.running);
+    let _guard = CycleGuard { app, ctx: &ctx };
     let started = {
         let mut snapshot = lock(&ctx.snapshot);
         snapshot.checking = true;
@@ -169,14 +220,22 @@ async fn run_check(app: &AppHandle) {
         }
         snapshot
     };
-    *lock(&ctx.snapshot) = snapshot.clone();
-    let unreachable = snapshot.repos.iter().filter(|r| r.error.is_some()).count();
-    tray::set_tooltip(app, &tray::tooltip(settings.language, unreachable));
-    drop(_guard);
-    let _ = app.emit(SNAPSHOT_EVENT, &snapshot);
+    *lock(&ctx.snapshot) = snapshot;
+    refresh_tooltip(app);
+    // `_guard` drops here: emits the final snapshot, then releases the gate.
 }
 
-/// Starts a check in the background; no-op if one is already running.
+fn refresh_tooltip(app: &AppHandle) {
+    let ctx = app.state::<AppCtx>();
+    let unreachable = lock(&ctx.snapshot)
+        .repos
+        .iter()
+        .filter(|r| r.error.is_some())
+        .count();
+    tray::set_tooltip(app, &tray::tooltip(ctx.settings().language, unreachable));
+}
+
+/// Starts a check in the background; if one is running, it is re-run once after.
 pub fn spawn_check(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -221,12 +280,18 @@ fn save_settings(
         std::mem::replace(&mut *current, new.clone())
     };
     let changes = settings_changes(&old, &new);
-    tray::apply_visibility(&app, new.tray_visible);
+    if changes.tray_visible {
+        // The activation policy switch can deactivate the app; the show grace
+        // keeps the resulting blur from hiding the settings window.
+        ctx.mark_shown();
+        tray::apply_visibility(&app, new.tray_visible);
+    }
     if changes.language {
         tray::set_language(&app, new.language);
+        refresh_tooltip(&app);
     }
     if changes.autostart {
-        apply_autostart(&app, new.launch_at_login);
+        sync_autostart(&app, new.launch_at_login);
     }
     if changes.timer {
         restart_timer(&app);
@@ -288,14 +353,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     let dir = app.path().app_config_dir()?;
     std::fs::create_dir_all(&dir)?;
-    let first_run = !store::has_settings(&dir);
     let settings = store::load_settings(&dir);
-    if first_run {
+    if !store::has_settings(&dir) {
         store::save_settings(&dir, &settings)?;
-        if settings.launch_at_login {
-            apply_autostart(&handle, true);
-        }
     }
+    // Every start (incl. the first run): LaunchAgent follows the setting.
+    sync_autostart(&handle, settings.launch_at_login);
     let state = store::load_state(&dir);
     app.manage(AppCtx::new(dir, settings.clone(), state));
 
@@ -357,6 +420,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn check_gate_queues_one_recheck_when_busy() {
+        let gate = CheckGate::default();
+        assert!(gate.try_start());
+        assert!(!gate.try_start());
+        assert!(!gate.try_start());
+        assert!(gate.finish(), "skipped request must trigger a recheck");
+        assert!(gate.try_start());
+        assert!(!gate.finish(), "no request meanwhile, no recheck");
+    }
+
+    #[test]
     fn timer_interval_follows_settings() {
         let s = Settings {
             interval_minutes: 5,
@@ -393,8 +467,14 @@ mod tests {
                 workspaces: true,
                 language: true,
                 autostart: true,
+                tray_visible: false,
             }
         );
+        let tray_off = Settings {
+            tray_visible: false,
+            ..Settings::default()
+        };
+        assert!(settings_changes(&old, &tray_off).tray_visible);
         let theme_only = Settings {
             theme: Some(model::Theme::Dark),
             ..Settings::default()
