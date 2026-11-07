@@ -2,26 +2,65 @@
 
 ## Requirements
 
-- Node (see `.nvmrc`)
-- Rust stable 1.85 or newer
+- Node: version from `.nvmrc` (`lts/krypton`)
+- Rust: stable, 1.85 or newer
+- Xcode Command Line Tools (`xcode-select --install`)
 
-## Development
+## Scripts
+
+- `npm run dev` - runs the app with hot reload (`tauri dev`)
+- `npm run vite:dev` - frontend only, in a browser, with the dev mock
+- `npm run build` - release build: `.app` and `.dmg` in `src-tauri/target/release/bundle/`, signed ad hoc (`signingIdentity: "-"`) so notifications work
+- `npm run typecheck` - TypeScript check
+- `npm test` - frontend tests (Vitest)
+- `npm run test:rust` - backend tests (cargo)
+- `npm run format` / `npm run format:check` - Prettier and `cargo fmt`
+- `npm run ci` - everything CI runs: format check, typecheck, both test suites; also the husky pre-push hook
+
+If the `.dmg` step hangs on a Finder AppleScript timeout (no GUI session), run the build with `CI=true`, which skips the Finder layout.
+
+## Architecture
+
+Backend (`src-tauri/src/`):
+
+- `model.rs` - shared types: settings, repo status, events, persisted state. Serialized as camelCase for the frontend.
+- `discovery.rs` - walks the workspaces and finds repositories. Skips `tmp`, `node_modules` and hidden directories, never follows symlinks below the workspace root and never descends into a repository.
+- `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind. Every call has a timeout.
+- `errors.rs` - classifies failed git network calls by stderr into `vpn`, `sshKey` or `other`.
+- `diff.rs` - compares two ref maps and turns the difference into events (new commits, force push, new or deleted branch, new, deleted or moved tag) and notification text.
+- `monitor.rs` - one check cycle: discovery, fetch of up to 4 repos at a time, diff against the persisted state, notifications, snapshot for the UI.
+- `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
+- `tray.rs` - menu bar icon, its menu and the popover window position.
+- `lib.rs` - Tauri setup: commands, timer, single instance, autostart, snapshot events.
+
+Frontend (`src/`, vanilla TypeScript):
+
+- `main.ts` - app state, routing (`#/` and `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
+- `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
+- `views/list.ts`, `views/settings.ts` - the two views; `list-model.ts` and `settings-model.ts` hold their pure logic.
+- `i18n.ts`, `format.ts`, `theme.ts`, `shortcuts.ts`, `topbar.ts`, `dom.ts`, `icons.ts` - helpers.
+
+## How checking works
+
+For each repository with a remote the app runs `git fetch --all --prune`. This updates the remote-tracking refs inside `.git` only; the working tree, index and local branches are never changed. Tags are not fetched: they are read with `git ls-remote --tags --refs <remote>` and kept in memory as `refs/remote-tags/<remote>/<tag>`, so nothing is written for them at all. The first cycle only records a baseline, later cycles report differences.
+
+## Dev mock
+
+In a plain browser (`npm run vite:dev`) the frontend loads `src/dev-mock.ts` instead of the Tauri backend. Query parameters: `?mock=empty` (no workspaces), `?mock=checking` (before the first check). The mock is not part of production builds.
+
+## Scan example
+
+Runs discovery and one check cycle for a workspace without starting the app (no tray, no LaunchAgent, no notifications):
 
 ```sh
-npm install
-npm run dev
+cargo run --manifest-path src-tauri/Cargo.toml --example scan -- /path/to/workspace
 ```
 
-## Checks
+It prints one line per repository (relative path, `ok` / `no-remote` / `error:<kind>`, latest remote branch and its Unix timestamp) and a totals line. It runs `git fetch` and `git ls-remote` in the repositories it finds.
 
-```sh
-npm run ci
-```
+## Data files
 
-Runs format check, typecheck, TS tests and Rust tests.
+Settings and state live in `~/Library/Application Support/com.piecioshka.git-events-monitor`:
 
-## Build
-
-```sh
-npm run build
-```
+- `settings.json` - workspaces, interval, switches, language, theme
+- `state.json` - last known refs, events and last fetch time per repository
