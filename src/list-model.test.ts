@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  listState,
+  matchesFilter,
+  repoStatusKind,
+  sortRepos,
+} from "./list-model";
+import type { RepoStatus, Snapshot } from "./api";
+
+function repo(overrides: Partial<RepoStatus>): RepoStatus {
+  return {
+    path: "/w/a",
+    name: "a",
+    workspace: "/w",
+    relativePath: "a",
+    remoteUrl: "git@example.com:a.git",
+    hasRemote: true,
+    latestRemote: null,
+    localHead: null,
+    lastFetchAt: null,
+    error: null,
+    events: [],
+    ...overrides,
+  };
+}
+
+function commitAt(timestamp: number): RepoStatus["latestRemote"] {
+  return {
+    sha: "abc",
+    branch: "origin/main",
+    author: "x",
+    subject: "y",
+    timestamp,
+  };
+}
+
+function snapshot(overrides: Partial<Snapshot>): Snapshot {
+  return { repos: [], lastCheckAt: null, checking: false, ...overrides };
+}
+
+describe("sortRepos", () => {
+  it("puts errors first, then newest remote commit, then name", () => {
+    const sorted = sortRepos([
+      repo({ name: "old", latestRemote: commitAt(10) }),
+      repo({ name: "none", hasRemote: false }),
+      repo({ name: "broken", error: { kind: "vpn", message: "timeout" } }),
+      repo({ name: "new", latestRemote: commitAt(20) }),
+      repo({ name: "also-none", hasRemote: false }),
+    ]);
+    expect(sorted.map((r) => r.name)).toEqual([
+      "broken",
+      "new",
+      "old",
+      "also-none",
+      "none",
+    ]);
+  });
+});
+
+describe("matchesFilter", () => {
+  it("matches name or relative path, case-insensitive", () => {
+    const r = repo({ name: "platform-core", relativePath: "clients/acme/platform-core" });
+    expect(matchesFilter(r, "")).toBe(true);
+    expect(matchesFilter(r, "PLATFORM")).toBe(true);
+    expect(matchesFilter(r, "acme")).toBe(true);
+    expect(matchesFilter(r, "  acme  ")).toBe(true);
+    expect(matchesFilter(r, "payments")).toBe(false);
+  });
+});
+
+describe("repoStatusKind", () => {
+  it("shows the error even for a repo without a remote", () => {
+    expect(
+      repoStatusKind(
+        repo({ hasRemote: false, error: { kind: "other", message: "boom" } }),
+      ),
+    ).toBe("error");
+    expect(repoStatusKind(repo({ hasRemote: false }))).toBe("noRemote");
+    expect(repoStatusKind(repo({}))).toBe("ok");
+  });
+});
+
+describe("listState", () => {
+  const ws = ["/w"];
+
+  it("asks for a workspace when none is configured", () => {
+    expect(listState([], snapshot({ repos: [repo({})] }), 1)).toBe(
+      "noWorkspaces",
+    );
+  });
+
+  it("shows checking before the first check finishes", () => {
+    expect(listState(ws, snapshot({}), 0)).toBe("checking");
+    expect(listState(ws, snapshot({ checking: true }), 0)).toBe("checking");
+    expect(listState(ws, snapshot({ checking: true, lastCheckAt: 5 }), 0)).toBe(
+      "checking",
+    );
+  });
+
+  it("reports no repositories after a finished check", () => {
+    expect(listState(ws, snapshot({ lastCheckAt: 5 }), 0)).toBe("noRepos");
+  });
+
+  it("reports no matches when the filter hides everything", () => {
+    expect(
+      listState(ws, snapshot({ repos: [repo({})], lastCheckAt: 5 }), 0),
+    ).toBe("noMatches");
+  });
+
+  it("shows the list otherwise", () => {
+    expect(
+      listState(
+        ws,
+        snapshot({ repos: [repo({})], lastCheckAt: 5, checking: true }),
+        1,
+      ),
+    ).toBe("list");
+  });
+});

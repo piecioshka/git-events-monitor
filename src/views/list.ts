@@ -1,0 +1,294 @@
+import type { RepoStatus, Settings, Snapshot } from "../api";
+import { el } from "../dom";
+import {
+  describeEvent,
+  errorLabel,
+  formatAheadBehind,
+  formatDateTime,
+} from "../format";
+import { t } from "../i18n";
+import { icon } from "../icons";
+import {
+  listState,
+  matchesFilter,
+  repoStatusKind,
+  sortRepos,
+} from "../list-model";
+
+const MAX_DETAIL_EVENTS = 10;
+
+export interface ListViewHandlers {
+  addWorkspace(): void;
+}
+
+export interface ListView {
+  element: HTMLElement;
+  update(settings: Settings, snapshot: Snapshot): void;
+  focusFilter(): void;
+  /** Clears the filter; returns false when it was already empty. */
+  clearFilter(): boolean;
+}
+
+// Survives re-renders (language or theme switch, coming back from settings).
+let filterText = "";
+const expanded = new Set<string>();
+
+function subheaderText(snapshot: Snapshot): string {
+  if (snapshot.checking) {
+    return t("checking");
+  }
+  if (snapshot.lastCheckAt === null) {
+    return t("lastCheckNever");
+  }
+  return t("lastCheck", { date: formatDateTime(snapshot.lastCheckAt) });
+}
+
+function repoCountText(count: number): string {
+  return count === 1 ? t("repoCountOne") : t("repoCount", { count });
+}
+
+function remoteLine(repo: RepoStatus): HTMLElement {
+  const line = el("div", "repo-line repo-remote");
+  if (repo.error !== null) {
+    line.classList.add("is-error");
+    line.append(el("span", "repo-line-text", errorLabel(repo.error.kind)));
+    return line;
+  }
+  if (!repo.hasRemote) {
+    line.classList.add("is-muted");
+    line.append(el("span", "repo-line-text", t("noRemote")));
+    return line;
+  }
+  const commit = repo.latestRemote;
+  if (commit === null) {
+    line.classList.add("is-muted");
+    line.append(el("span", "repo-line-text", t("noRemoteBranches")));
+    return line;
+  }
+  const text = el("span", "repo-line-text");
+  text.append(
+    el("span", "repo-branch", commit.branch),
+    ` · ${commit.author} · `,
+    el("span", "repo-subject", commit.subject),
+  );
+  text.title = `${commit.branch} · ${commit.author} · ${commit.subject}`;
+  line.append(text, el("span", "repo-date", formatDateTime(commit.timestamp)));
+  return line;
+}
+
+function localLine(repo: RepoStatus): HTMLElement {
+  const line = el("div", "repo-line repo-local");
+  const head = repo.localHead;
+  if (head === null) {
+    line.classList.add("is-muted");
+    line.append(el("span", "repo-line-text", t("noCommits")));
+    return line;
+  }
+  const text = el("span", "repo-line-text");
+  if (head.branch !== null && !head.detached) {
+    text.append(el("span", "repo-local-branch", head.branch), " ");
+  }
+  const sync = el("span", "repo-sync", formatAheadBehind(head));
+  if (head.behind > 0 && head.upstream !== null) {
+    sync.classList.add("is-behind");
+  }
+  text.append(sync);
+  line.append(text);
+  return line;
+}
+
+function detailRow(
+  list: HTMLElement,
+  label: string,
+  value: string,
+  valueClass = "",
+): void {
+  list.append(
+    el("dt", "details-label", label),
+    el("dd", `details-value ${valueClass}`.trim(), value),
+  );
+}
+
+function details(repo: RepoStatus): HTMLElement {
+  const box = el("div", "repo-details");
+  const list = el("dl", "details-list");
+  detailRow(list, t("detailsPath"), repo.path);
+  if (repo.remoteUrl !== null) {
+    detailRow(list, t("detailsRemote"), repo.remoteUrl);
+  }
+  detailRow(
+    list,
+    t("detailsLastFetch"),
+    repo.lastFetchAt === null ? t("never") : formatDateTime(repo.lastFetchAt),
+  );
+  if (repo.error !== null) {
+    detailRow(list, t("detailsError"), repo.error.message, "is-error is-pre");
+  }
+  box.append(list, el("h3", "details-heading", t("detailsEvents")));
+  if (repo.events.length === 0) {
+    box.append(el("p", "details-empty", t("detailsNoEvents")));
+    return box;
+  }
+  const events = el("ul", "event-list");
+  for (const event of repo.events.slice(0, MAX_DETAIL_EVENTS)) {
+    const item = el("li", `event-item event-${event.kind}`);
+    item.append(
+      el("span", "event-date", formatDateTime(event.at)),
+      el("span", "event-text", describeEvent(event)),
+    );
+    events.append(item);
+  }
+  box.append(events);
+  return box;
+}
+
+function repoItem(repo: RepoStatus): HTMLElement {
+  const status = repoStatusKind(repo);
+  const isOpen = expanded.has(repo.path);
+  const item = el("li", `repo status-${status}`);
+  item.classList.toggle("is-open", isOpen);
+
+  const row = el("button", "repo-row");
+  row.type = "button";
+  row.setAttribute("aria-expanded", String(isOpen));
+
+  const head = el("div", "repo-head");
+  head.append(el("span", "status-dot"), el("span", "repo-name", repo.name));
+  if (repo.relativePath !== repo.name) {
+    head.append(el("span", "repo-path", repo.relativePath));
+  }
+  head.append(icon("chevronRight"));
+  row.append(head, remoteLine(repo), localLine(repo));
+  row.addEventListener("click", () => {
+    if (expanded.has(repo.path)) {
+      expanded.delete(repo.path);
+    } else {
+      expanded.add(repo.path);
+    }
+    item.replaceWith(repoItem(repo));
+  });
+
+  item.append(row);
+  if (isOpen) {
+    item.append(details(repo));
+  }
+  return item;
+}
+
+function emptyState(message: string, extra?: HTMLElement): HTMLElement {
+  const box = el("div", "empty-state");
+  box.append(el("p", "empty-text", message));
+  if (extra) {
+    box.append(extra);
+  }
+  return box;
+}
+
+export function createListView(
+  settings: Settings,
+  snapshot: Snapshot,
+  handlers: ListViewHandlers,
+): ListView {
+  const view = el("main", "view list-view");
+
+  const subheader = el("div", "subheader");
+  const status = el("span", "subheader-status");
+  const count = el("span", "subheader-count");
+  subheader.append(status, count);
+
+  const filterBox = el("div", "filter");
+  const filter = el("input", "filter-input");
+  filter.type = "search";
+  filter.placeholder = t("filterPlaceholder");
+  filter.setAttribute("aria-label", t("filterLabel"));
+  filter.spellcheck = false;
+  filter.autocomplete = "off";
+  filter.value = filterText;
+  filterBox.append(filter, el("kbd", "kbd filter-hint", "⌘K"));
+
+  const body = el("div", "list-body");
+  view.append(subheader, filterBox, body);
+
+  let current = { settings, snapshot };
+
+  const renderBody = (): void => {
+    const visible = sortRepos(
+      current.snapshot.repos.filter((repo) => matchesFilter(repo, filterText)),
+    );
+    const state = listState(
+      current.settings.workspaces,
+      current.snapshot,
+      visible.length,
+    );
+    status.textContent = subheaderText(current.snapshot);
+    count.textContent =
+      current.snapshot.repos.length > 0
+        ? repoCountText(current.snapshot.repos.length)
+        : "";
+    filterBox.hidden =
+      state === "noWorkspaces" || current.snapshot.repos.length === 0;
+    body.replaceChildren();
+    switch (state) {
+      case "noWorkspaces": {
+        const add = el("button", "button button-primary");
+        add.type = "button";
+        add.append(icon("plus"), t("addWorkspace"));
+        add.addEventListener("click", handlers.addWorkspace);
+        body.append(emptyState(t("noWorkspaces"), add));
+        return;
+      }
+      case "checking": {
+        const spinner = el("span", "spinner");
+        spinner.setAttribute("aria-hidden", "true");
+        body.append(emptyState(t("checking"), spinner));
+        return;
+      }
+      case "noRepos":
+        body.append(emptyState(t("noRepos")));
+        return;
+      case "noMatches":
+        body.append(emptyState(t("noMatches")));
+        return;
+      case "list": {
+        const list = el("ul", "repo-list");
+        list.append(...visible.map(repoItem));
+        body.append(list);
+      }
+    }
+  };
+
+  filter.addEventListener("input", () => {
+    filterText = filter.value;
+    renderBody();
+  });
+
+  renderBody();
+
+  return {
+    element: view,
+    update(nextSettings, nextSnapshot) {
+      current = { settings: nextSettings, snapshot: nextSnapshot };
+      const paths = new Set(nextSnapshot.repos.map((repo) => repo.path));
+      for (const path of expanded) {
+        if (!paths.has(path)) {
+          expanded.delete(path);
+        }
+      }
+      renderBody();
+    },
+    focusFilter() {
+      filter.focus();
+      filter.select();
+    },
+    clearFilter() {
+      if (filterText === "") {
+        return false;
+      }
+      filterText = "";
+      filter.value = "";
+      filter.blur();
+      renderBody();
+      return true;
+    },
+  };
+}

@@ -1,0 +1,116 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  describeEvent,
+  errorLabel,
+  formatAheadBehind,
+  formatDateTime,
+} from "./format";
+import { setLanguage } from "./i18n";
+import type { LocalHead, RepoEvent } from "./api";
+
+function head(overrides: Partial<LocalHead>): LocalHead {
+  return {
+    branch: "main",
+    detached: false,
+    upstream: "origin/main",
+    ahead: 0,
+    behind: 0,
+    ...overrides,
+  };
+}
+
+function commits(count: number | null): RepoEvent {
+  return { kind: "newCommits", refName: "origin/main", count, at: 0 };
+}
+
+describe("formatDateTime", () => {
+  it("formats unix seconds as local YYYY-MM-DD HH:mm", () => {
+    expect(formatDateTime(0)).toBe("1970-01-01 00:00");
+    expect(formatDateTime(1762525380)).toBe("2025-11-07 14:23");
+  });
+});
+
+describe("formatAheadBehind", () => {
+  beforeEach(() => setLanguage("en"));
+
+  it("shows arrows when ahead or behind", () => {
+    expect(formatAheadBehind(head({ ahead: 1, behind: 2 }))).toBe("↑1 ↓2");
+    expect(formatAheadBehind(head({ ahead: 3 }))).toBe("↑3");
+    expect(formatAheadBehind(head({ behind: 4 }))).toBe("↓4");
+  });
+
+  it("shows in sync", () => {
+    expect(formatAheadBehind(head({}))).toBe("in sync");
+    setLanguage("pl");
+    expect(formatAheadBehind(head({}))).toBe("aktualne");
+  });
+
+  it("shows no upstream", () => {
+    expect(formatAheadBehind(head({ upstream: null }))).toBe("no upstream");
+    setLanguage("pl");
+    expect(formatAheadBehind(head({ upstream: null }))).toBe("brak upstreamu");
+  });
+
+  it("shows detached HEAD", () => {
+    expect(
+      formatAheadBehind(head({ branch: null, detached: true, upstream: null })),
+    ).toBe("detached HEAD");
+  });
+});
+
+describe("describeEvent", () => {
+  it("uses Polish plurals like the notifications", () => {
+    setLanguage("pl");
+    expect(describeEvent(commits(1))).toBe("1 nowy commit na origin/main");
+    expect(describeEvent(commits(3))).toBe("3 nowe commity na origin/main");
+    expect(describeEvent(commits(5))).toBe("5 nowych commitów na origin/main");
+    expect(describeEvent(commits(12))).toBe(
+      "12 nowych commitów na origin/main",
+    );
+    expect(describeEvent(commits(22))).toBe("22 nowe commity na origin/main");
+    expect(describeEvent(commits(null))).toBe("nowe commity na origin/main");
+  });
+
+  it("uses English phrases like the notifications", () => {
+    setLanguage("en");
+    expect(describeEvent(commits(1))).toBe("1 new commit on origin/main");
+    expect(describeEvent(commits(3))).toBe("3 new commits on origin/main");
+    expect(describeEvent(commits(null))).toBe("new commits on origin/main");
+    expect(
+      describeEvent({
+        kind: "forcePush",
+        refName: "origin/dev",
+        count: null,
+        at: 0,
+      }),
+    ).toBe("force push on origin/dev");
+    expect(
+      describeEvent({ kind: "movedTag", refName: "v1.2", count: null, at: 0 }),
+    ).toBe("moved tag v1.2");
+  });
+
+  it("describes every kind in Polish", () => {
+    setLanguage("pl");
+    const ev = (kind: RepoEvent["kind"]): string =>
+      describeEvent({ kind, refName: "x", count: null, at: 0 });
+    expect(ev("forcePush")).toBe("force push na x");
+    expect(ev("newBranch")).toBe("nowa gałąź x");
+    expect(ev("deletedBranch")).toBe("usunięta gałąź x");
+    expect(ev("newTag")).toBe("nowy tag x");
+    expect(ev("deletedTag")).toBe("usunięty tag x");
+    expect(ev("movedTag")).toBe("przesunięty tag x");
+  });
+});
+
+describe("errorLabel", () => {
+  it("maps access error kinds", () => {
+    setLanguage("en");
+    expect(errorLabel("vpn")).toBe("No access - is VPN connected?");
+    expect(errorLabel("sshKey")).toBe("No access - missing SSH key");
+    expect(errorLabel("other")).toBe("Fetch failed");
+    setLanguage("pl");
+    expect(errorLabel("vpn")).toBe("Brak dostępu - czy VPN jest podłączony?");
+    expect(errorLabel("sshKey")).toBe("Brak dostępu - brak klucza SSH");
+    expect(errorLabel("other")).toBe("Błąd pobierania");
+  });
+});

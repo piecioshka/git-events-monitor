@@ -1,0 +1,135 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+
+// Types mirror src-tauri/src/model.rs (serde camelCase).
+
+export type Language = "en" | "pl";
+export type Theme = "light" | "dark";
+
+export interface Settings {
+  workspaces: string[];
+  intervalMinutes: number;
+  backgroundEnabled: boolean;
+  notificationsEnabled: boolean;
+  trayVisible: boolean;
+  launchAtLogin: boolean;
+  language: Language;
+  theme: Theme | null;
+}
+
+export type EventKind =
+  | "newCommits"
+  | "forcePush"
+  | "newBranch"
+  | "deletedBranch"
+  | "newTag"
+  | "deletedTag"
+  | "movedTag";
+
+export interface RepoEvent {
+  kind: EventKind;
+  refName: string;
+  count: number | null;
+  at: number;
+}
+
+export type AccessErrorKind = "vpn" | "sshKey" | "other";
+
+export interface AccessError {
+  kind: AccessErrorKind;
+  message: string;
+}
+
+export interface CommitInfo {
+  sha: string;
+  branch: string;
+  author: string;
+  subject: string;
+  timestamp: number;
+}
+
+export interface LocalHead {
+  branch: string | null;
+  detached: boolean;
+  upstream: string | null;
+  ahead: number;
+  behind: number;
+}
+
+export interface RepoStatus {
+  path: string;
+  name: string;
+  workspace: string;
+  relativePath: string;
+  remoteUrl: string | null;
+  hasRemote: boolean;
+  latestRemote: CommitInfo | null;
+  localHead: LocalHead | null;
+  lastFetchAt: number | null;
+  error: AccessError | null;
+  events: RepoEvent[];
+}
+
+export interface Snapshot {
+  repos: RepoStatus[];
+  lastCheckAt: number | null;
+  checking: boolean;
+}
+
+export type Unlisten = () => void;
+
+export interface Backend {
+  getSettings(): Promise<Settings>;
+  saveSettings(settings: Settings): Promise<Settings>;
+  getSnapshot(): Promise<Snapshot>;
+  checkNow(): Promise<void>;
+  hideWindow(): Promise<void>;
+  /** Opens the native folder picker; returns the chosen paths (empty when cancelled). */
+  pickFolders(): Promise<string[]>;
+  onSnapshot(handler: (snapshot: Snapshot) => void): Promise<Unlisten>;
+  onNavigate(handler: (route: string) => void): Promise<Unlisten>;
+}
+
+function toPaths(selection: string | string[] | null): string[] {
+  if (selection === null) {
+    return [];
+  }
+  return Array.isArray(selection) ? selection : [selection];
+}
+
+const tauriBackend: Backend = {
+  getSettings: () => invoke<Settings>("get_settings"),
+  saveSettings: (settings) => invoke<Settings>("save_settings", { settings }),
+  getSnapshot: () => invoke<Snapshot>("get_snapshot"),
+  checkNow: () => invoke<void>("check_now"),
+  hideWindow: () => invoke<void>("hide_window"),
+  async pickFolders() {
+    // Keeps the window from hiding while the native dialog has focus.
+    await invoke<void>("set_dialog_open", { open: true });
+    try {
+      return toPaths(await open({ directory: true, multiple: true }));
+    } finally {
+      await invoke<void>("set_dialog_open", { open: false });
+    }
+  },
+  onSnapshot: (handler) =>
+    listen<Snapshot>("snapshot-updated", (event) => handler(event.payload)),
+  onNavigate: (handler) =>
+    listen<string>("navigate", (event) => handler(event.payload)),
+};
+
+function isTauri(): boolean {
+  return "__TAURI_INTERNALS__" in window;
+}
+
+/** Real backend inside Tauri; in a plain browser during development an in-memory mock. */
+export async function loadBackend(): Promise<Backend> {
+  if (import.meta.env.DEV && !isTauri()) {
+    const { createMockBackend } = await import("./dev-mock");
+    return createMockBackend(
+      new URLSearchParams(window.location.search).get("mock"),
+    );
+  }
+  return tauriBackend;
+}
