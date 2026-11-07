@@ -1,8 +1,6 @@
 import "./styles.css";
 import { loadBackend, type Backend, type Settings, type Snapshot } from "./api";
-import { el, iconButton } from "./dom";
-import { setLanguage, t } from "./i18n";
-import { icon } from "./icons";
+import { setLanguage } from "./i18n";
 import { installShortcuts } from "./shortcuts";
 import {
   applyTheme,
@@ -12,6 +10,7 @@ import {
 } from "./theme";
 import { createTopbar, type Topbar } from "./topbar";
 import { createListView, type ListView } from "./views/list";
+import { createSettingsView } from "./views/settings";
 
 type Route = "list" | "settings";
 
@@ -23,6 +22,7 @@ interface App {
   settings: Settings;
   snapshot: Snapshot;
   route: Route;
+  saveError: string | null;
   topbar: Topbar | null;
   listView: ListView | null;
 }
@@ -51,21 +51,12 @@ function applySettings(settings: Settings): void {
 async function save(app: App, next: Settings): Promise<void> {
   try {
     app.settings = await app.backend.saveSettings(next);
+    app.saveError = null;
   } catch (error) {
-    console.error("save_settings failed", error);
+    app.saveError = String(error);
   }
   applySettings(app.settings);
   render(app);
-}
-
-function settingsView(app: App): HTMLElement {
-  const view = el("main", "view settings-view");
-  const header = el("div", "view-header");
-  const back = iconButton("back-button", t("back"), icon("arrowLeft"));
-  back.addEventListener("click", () => navigate(app, "list"));
-  header.append(back, el("h2", "view-title", t("settingsTitle")));
-  view.append(header);
-  return view;
 }
 
 function render(app: App): void {
@@ -94,7 +85,14 @@ function render(app: App): void {
   app.listView = null;
   let view: HTMLElement;
   if (route === "settings") {
-    view = settingsView(app);
+    view = createSettingsView({
+      settings: app.settings,
+      theme: currentTheme(),
+      saveError: app.saveError,
+      save: (next) => void save(app, next),
+      pickFolders: () => app.backend.pickFolders(),
+      back: () => navigate(app, "list"),
+    });
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
@@ -127,6 +125,7 @@ async function start(root: HTMLElement): Promise<void> {
     settings,
     snapshot,
     route: currentRoute(),
+    saveError: null,
     topbar: null,
     listView: null,
   };
