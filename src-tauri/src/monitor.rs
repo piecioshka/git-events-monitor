@@ -90,7 +90,7 @@ impl Monitor {
         }
 
         // Drop state for repos that are no longer discovered.
-        let keys: Vec<String> = found.iter().map(|f| path_key(f)).collect();
+        let keys: Vec<String> = found.iter().map(path_key).collect();
         state.repos.retain(|k, _| keys.contains(k));
 
         let mut repos = Vec::new();
