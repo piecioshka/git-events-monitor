@@ -16,6 +16,7 @@ export interface SettingsViewDeps {
   settings: Settings;
   appInfo: AppInfo;
   saveError: string | null;
+  uninstall(): Promise<void>;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
 }
@@ -143,6 +144,45 @@ function intervalRow(deps: SettingsViewDeps): HTMLElement {
   return row;
 }
 
+function uninstallSection(deps: SettingsViewDeps): HTMLElement {
+  const actions = el("div", "uninstall-actions");
+  const error = el("p", "settings-error");
+  error.hidden = true;
+
+  const confirm = async (): Promise<void> => {
+    try {
+      await deps.uninstall();
+    } catch (reason) {
+      error.textContent = String(reason);
+      error.hidden = false;
+    }
+  };
+  const showConfirmation = (): void => {
+    const yes = el("button", "button button-danger", t("uninstallConfirm"));
+    yes.type = "button";
+    yes.addEventListener("click", () => void confirm());
+    const no = el("button", "button", t("uninstallCancel"));
+    no.type = "button";
+    no.addEventListener("click", showStart);
+    actions.replaceChildren(yes, no);
+    no.focus();
+  };
+  function showStart(): void {
+    const start = el("button", "button button-danger", t("uninstallButton"));
+    start.type = "button";
+    start.addEventListener("click", showConfirmation);
+    actions.replaceChildren(start);
+  }
+  showStart();
+
+  return section(
+    "sectionUninstall",
+    el("p", "settings-hint", t("uninstallHint")),
+    actions,
+    error,
+  );
+}
+
 function aboutRow(label: MessageKey, value: string): HTMLElement {
   const row = el("div", "settings-row about-row");
   row.append(
@@ -187,6 +227,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
       widthRow(deps),
     ),
+    uninstallSection(deps),
     aboutSection(deps.appInfo),
   );
   view.append(viewHeader(t("settingsTitle")), body);

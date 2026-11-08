@@ -57,7 +57,7 @@ npm install
 npm run install:app
 ```
 
-This builds the app and copies it to `/Applications`. Details are in [CONTRIBUTING.md](CONTRIBUTING.md).
+This builds the app and copies it to `/Applications`. Details are in [CONTRIBUTING.md](CONTRIBUTING.md). To remove it with all its data, use Uninstall in Settings.
 
 ## Contributing 🤝
 

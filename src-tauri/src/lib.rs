@@ -7,6 +7,7 @@ pub mod monitor;
 pub mod ssh;
 pub mod store;
 pub mod tray;
+pub mod uninstall;
 
 use model::{AppInfo, PersistedState, RepoStatus, Settings, Snapshot};
 use monitor::{Monitor, Notifier};
@@ -361,6 +362,28 @@ async fn pull_repo(app: AppHandle, path: String) -> Result<(), String> {
     result
 }
 
+/// Removes the app and all its data, then quits. Refused in a development
+/// build, whose data directories are the ones of the installed app.
+#[tauri::command]
+fn uninstall_app(app: AppHandle) -> Result<(), String> {
+    use std::os::unix::fs::MetadataExt;
+    if cfg!(debug_assertions) {
+        return Err("Uninstall works only in the installed app".into());
+    }
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .ok_or("HOME is not set")?;
+    let uid = std::fs::metadata(&home).map_err(|e| e.to_string())?.uid();
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let identifier = app.config().identifier.clone();
+    let paths = uninstall::targets(&home, &std::env::temp_dir(), &identifier, &exe, uid);
+    let _ = app.autolaunch().disable();
+    uninstall::spawn_cleanup(std::process::id(), &identifier, &paths).map_err(|e| e.to_string())?;
+    app.exit(0);
+    Ok(())
+}
+
 #[tauri::command]
 fn check_now(app: AppHandle) {
     spawn_check(&app);
@@ -456,6 +479,7 @@ pub fn run() {
             get_ssh_report,
             get_app_info,
             pull_repo,
+            uninstall_app,
             check_now,
             hide_window,
             set_dialog_open

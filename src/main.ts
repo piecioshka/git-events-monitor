@@ -176,6 +176,7 @@ function render(app: App): void {
       settings: app.settings,
       appInfo: app.appInfo,
       saveError: app.saveError,
+      uninstall: () => app.backend.uninstallApp(),
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
     });

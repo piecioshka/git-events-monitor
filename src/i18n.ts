@@ -96,6 +96,12 @@ const en = {
   widthNarrow: "Narrow",
   widthMedium: "Medium",
   widthWide: "Wide",
+  sectionUninstall: "Uninstall",
+  uninstallHint:
+    "Removes the app with its settings, saved state and caches. Your repositories and SSH keys are not touched.",
+  uninstallButton: "Uninstall",
+  uninstallConfirm: "Yes, remove everything",
+  uninstallCancel: "Cancel",
   sectionAbout: "About",
   appVersion: "Version",
   appBuild: "Build",

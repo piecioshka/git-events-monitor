@@ -137,6 +137,21 @@ button {
   filter: brightness(1.08);
 }
 
+.button-danger {
+  border-color: var(--error-text);
+  color: var(--error-text);
+}
+
+.uninstall-actions {
+  display: flex;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.settings-error[hidden] {
+  display: none;
+}
+
 .kbd {
   display: inline-block;
   min-width: 20px;

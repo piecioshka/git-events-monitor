@@ -377,6 +377,7 @@ export function createMockBackend(mode: string | null): Backend {
         ),
       });
     },
+    uninstallApp: () => Promise.resolve(),
     getAppInfo: () =>
       Promise.resolve({
         version: "0.1.0",

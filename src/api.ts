@@ -135,6 +135,8 @@ export interface Backend {
   pullRepo(path: string): Promise<void>;
   getSshReport(): Promise<SshReport>;
   getAppInfo(): Promise<AppInfo>;
+  /** Removes the app and its data, then quits. */
+  uninstallApp(): Promise<void>;
   hideWindow(): Promise<void>;
   /** Opens the native folder picker; returns the chosen paths (empty when cancelled). */
   pickFolders(): Promise<string[]>;
@@ -157,6 +159,7 @@ const tauriBackend: Backend = {
   pullRepo: (path) => invoke<void>("pull_repo", { path }),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
+  uninstallApp: () => invoke<void>("uninstall_app"),
   hideWindow: () => invoke<void>("hide_window"),
   async pickFolders() {
     // Keeps the window from hiding while the native dialog has focus.
