@@ -8,6 +8,13 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --event-commits: #0a62d0;
+  --event-force: #a51d16;
+  --event-new-branch: #18702f;
+  --event-deleted-branch: #a34a00;
+  --event-new-tag: #6b3fc4;
+  --event-moved-tag: #8a5a00;
+  --event-deleted-tag: #636366;
   --warning-text: #8a5a00;
   --warning-bg: #fdf3dc;
   --ok-bg: #e6f4ea;
@@ -31,6 +38,13 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --event-commits: #4a9dff;
+  --event-force: #ff8a84;
+  --event-new-branch: #3fbf62;
+  --event-deleted-branch: #f0924a;
+  --event-new-tag: #b794ff;
+  --event-moved-tag: #f2c14e;
+  --event-deleted-tag: #a1a1a8;
   --warning-text: #f2c14e;
   --warning-bg: #3a311c;
   --ok-bg: #1f3326;
@@ -667,6 +681,39 @@ button {
   min-width: 0;
   padding: 6px var(--gutter);
   border-bottom: 1px solid var(--separator);
+  box-shadow: inset 3px 0 0 var(--event-color);
+}
+
+.feed-item .event-text {
+  color: var(--event-color);
+}
+
+.feed-item.event-newCommits {
+  --event-color: var(--event-commits);
+}
+
+.feed-item.event-forcePush {
+  --event-color: var(--event-force);
+}
+
+.feed-item.event-newBranch {
+  --event-color: var(--event-new-branch);
+}
+
+.feed-item.event-deletedBranch {
+  --event-color: var(--event-deleted-branch);
+}
+
+.feed-item.event-newTag {
+  --event-color: var(--event-new-tag);
+}
+
+.feed-item.event-movedTag {
+  --event-color: var(--event-moved-tag);
+}
+
+.feed-item.event-deletedTag {
+  --event-color: var(--event-deleted-tag);
 }
 
 .feed-item-head {
