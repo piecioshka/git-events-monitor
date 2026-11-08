@@ -44,7 +44,23 @@ pub fn load_settings(dir: &Path) -> Settings {
 }
 
 pub fn save_settings(dir: &Path, settings: &Settings) -> io::Result<()> {
+    keep_unreadable_copy(dir);
     save(dir, SETTINGS_FILE, settings)
+}
+
+/// An existing settings file that fails to parse is about to be overwritten:
+/// keep a copy as `settings.json.bak` first.
+fn keep_unreadable_copy(dir: &Path) {
+    let path = dir.join(SETTINGS_FILE);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        if path.exists() {
+            let _ = std::fs::copy(&path, dir.join(format!("{SETTINGS_FILE}.bak")));
+        }
+        return;
+    };
+    if serde_json::from_str::<Settings>(&text).is_err() {
+        let _ = std::fs::write(dir.join(format!("{SETTINGS_FILE}.bak")), text);
+    }
 }
 
 pub fn load_state(dir: &Path) -> PersistedState {
@@ -68,6 +84,18 @@ mod tests {
         assert_eq!(load_settings(dir.path()), Settings::default());
         std::fs::write(dir.path().join("state.json"), "garbage").unwrap();
         assert_eq!(load_state(dir.path()), PersistedState::default());
+    }
+
+    #[test]
+    fn unreadable_settings_are_backed_up_before_overwrite() {
+        let dir = TempDir::new().unwrap();
+        let bak = dir.path().join("settings.json.bak");
+        save_settings(dir.path(), &Settings::default()).unwrap();
+        assert!(!bak.exists());
+        std::fs::write(dir.path().join("settings.json"), "{ not json").unwrap();
+        save_settings(dir.path(), &Settings::default()).unwrap();
+        assert_eq!(std::fs::read_to_string(&bak).unwrap(), "{ not json");
+        assert_eq!(load_settings(dir.path()), Settings::default());
     }
 
     #[test]
