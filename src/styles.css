@@ -552,17 +552,37 @@ button {
   gap: 8px;
 }
 
-.problems-filter:disabled {
+.status-filter:disabled {
   opacity: 0.5;
 }
 
-.problems-filter[aria-pressed="true"] {
-  border-color: var(--error-text);
-  color: var(--error-text);
+.status-filter[aria-pressed="true"] {
+  border-color: var(--filter-color);
+  color: var(--filter-color);
 }
 
-.problems-count {
+.problems-filter {
+  --filter-color: var(--error-text);
+}
+
+.unsynced-filter {
+  --filter-color: var(--warning-text);
+}
+
+.status-filter-count {
   font-variant-numeric: tabular-nums;
+}
+
+/* The narrow window fits the icons and counts only. */
+@media (max-width: 500px) {
+  .sort-label,
+  .status-filter-label {
+    display: none;
+  }
+
+  .status-filter {
+    padding: 0 8px;
+  }
 }
 
 .view-toggle {

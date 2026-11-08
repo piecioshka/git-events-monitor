@@ -15,6 +15,18 @@ export function hasProblem(repo: RepoStatus): boolean {
   return repoStatusKind(repo) === "error";
 }
 
+/** Anything that keeps a repository from matching its remote exactly. */
+export function isOutOfSync(repo: RepoStatus): boolean {
+  if (!repo.hasRemote) {
+    return false;
+  }
+  const head = repo.localHead;
+  const headDiffers =
+    head !== null &&
+    (head.ahead > 0 || head.behind > 0 || head.upstream === null);
+  return headDiffers || repo.unpushedCommits > 0 || repo.untrackedFiles > 0;
+}
+
 /** A fast-forward is possible: behind the upstream and nothing local on top. */
 export function canPull(repo: RepoStatus): boolean {
   const head = repo.localHead;

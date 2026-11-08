@@ -14,6 +14,8 @@ const en = {
   sortLabel: "Sort",
   problemsFilter: "Problems",
   problemsFilterTitle: "Show only repositories with a problem",
+  unsyncedFilter: "Unsynced",
+  unsyncedFilterTitle: "Show only repositories that differ from their remote",
   sortRecent: "Newest commit",
   sortName: "Repo name",
   sortBehind: "Most commits to pull",

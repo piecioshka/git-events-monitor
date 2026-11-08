@@ -4,6 +4,7 @@ import {
   matchesFilter,
   canPull,
   hasProblem,
+  isOutOfSync,
   parseRepoSort,
   repoStatusKind,
   sortRepos,
@@ -227,5 +228,38 @@ describe("hasProblem", () => {
     expect(hasProblem(repo({ name: "a", hasRemote: false, error }))).toBe(true);
     expect(hasProblem(repo({ name: "a" }))).toBe(false);
     expect(hasProblem(repo({ name: "a", hasRemote: false }))).toBe(false);
+  });
+});
+
+describe("isOutOfSync", () => {
+  const head = {
+    branch: "main",
+    detached: false,
+    upstream: "origin/main",
+    ahead: 0,
+    behind: 0,
+  };
+
+  it("is false for a repository that matches its remote", () => {
+    expect(isOutOfSync(repo({ name: "a", localHead: head }))).toBe(false);
+  });
+
+  it.each([
+    ["ahead", { localHead: { ...head, ahead: 1 } }],
+    ["behind", { localHead: { ...head, behind: 1 } }],
+    ["no upstream", { localHead: { ...head, upstream: null } }],
+    [
+      "detached HEAD",
+      { localHead: { ...head, detached: true, upstream: null } },
+    ],
+    ["unpushed commits", { localHead: head, unpushedCommits: 1 }],
+    ["untracked files", { localHead: head, untrackedFiles: 1 }],
+  ])("is true with %s", (_name, partial) => {
+    expect(isOutOfSync(repo({ name: "a", ...partial }))).toBe(true);
+  });
+
+  it("has nothing to compare without a remote", () => {
+    const local = { hasRemote: false, untrackedFiles: 3 };
+    expect(isOutOfSync(repo({ name: "a", ...local }))).toBe(false);
   });
 });
