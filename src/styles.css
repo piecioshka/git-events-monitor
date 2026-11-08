@@ -215,6 +215,199 @@
   --kbd-bg: #292e42;
 }
 
+:root[data-theme="monokaiProOctagon"] {
+  --bg: #282a3a;
+  --surface: #3a3d4b;
+  --surface-hover: #484b58;
+  --text: #eaf2f1;
+  --muted: #b5bcc0;
+  --separator: #434654;
+  --border: #5e626d;
+  --accent: #ffd76d;
+  --accent-text: #282a3a;
+  --kbd-bg: #434654;
+  --ok: #bad761;
+  --error: #ff657a;
+  --error-text: #ff8192;
+  --warning-text: #ffd76d;
+  --event-commits: #9cd1bb;
+  --event-force: #ff8192;
+  --event-new-branch: #bad761;
+  --event-deleted-branch: #ff9b5e;
+  --event-new-tag: #c39ac9;
+  --event-moved-tag: #ffd76d;
+  --event-deleted-tag: #b2b9bd;
+  --warning-bg: #4a4642;
+  --ok-bg: #3f4640;
+  --error-bg: #463646;
+}
+
+:root[data-theme="monokaiProRistretto"] {
+  --bg: #2c2525;
+  --surface: #403838;
+  --surface-hover: #4f4747;
+  --text: #fff1f3;
+  --muted: #bdb6b7;
+  --separator: #4a4242;
+  --border: #675e5f;
+  --accent: #f9cc6c;
+  --accent-text: #2c2525;
+  --kbd-bg: #4a4242;
+  --ok: #adda78;
+  --error: #fd6883;
+  --error-text: #fd7991;
+  --warning-text: #f9cc6c;
+  --event-commits: #85dacc;
+  --event-force: #fd7991;
+  --event-new-branch: #adda78;
+  --event-deleted-branch: #f38d70;
+  --event-new-tag: #a8a9eb;
+  --event-moved-tag: #f9cc6c;
+  --event-deleted-tag: #a9a1a2;
+  --warning-bg: #4d4030;
+  --ok-bg: #414232;
+  --error-bg: #493134;
+}
+
+:root[data-theme="monokaiProSpectrum"] {
+  --bg: #222222;
+  --surface: #363537;
+  --surface-hover: #454447;
+  --text: #f7f1ff;
+  --muted: #b2b0b5;
+  --separator: #403f41;
+  --border: #5e5c60;
+  --accent: #fce566;
+  --accent-text: #222222;
+  --kbd-bg: #403f41;
+  --ok: #7bd88f;
+  --error: #fc618d;
+  --error-text: #fc6e96;
+  --warning-text: #fce566;
+  --event-commits: #5ad4e6;
+  --event-force: #fc6e96;
+  --event-new-branch: #7bd88f;
+  --event-deleted-branch: #fd9353;
+  --event-new-tag: #9e95e6;
+  --event-moved-tag: #fce566;
+  --event-deleted-tag: #9f9ca2;
+  --warning-bg: #45412d;
+  --ok-bg: #303f33;
+  --error-bg: #412d32;
+}
+
+:root[data-theme="monokaiProMachine"] {
+  --bg: #273136;
+  --surface: #3a4449;
+  --surface-hover: #495357;
+  --text: #f2fffc;
+  --muted: #bec5c5;
+  --separator: #434e52;
+  --border: #606b6d;
+  --accent: #ffed72;
+  --accent-text: #273136;
+  --kbd-bg: #434e52;
+  --ok: #a2e57b;
+  --error: #ff6d7e;
+  --error-text: #ff8d9a;
+  --warning-text: #ffed72;
+  --event-commits: #7cd5f1;
+  --event-force: #ff8d9a;
+  --event-new-branch: #a2e57b;
+  --event-deleted-branch: #ffb270;
+  --event-new-tag: #baa0f8;
+  --event-moved-tag: #ffed72;
+  --event-deleted-tag: #a7b0b1;
+  --warning-bg: #4a4f40;
+  --ok-bg: #3b4e41;
+  --error-bg: #453e44;
+}
+
+:root[data-theme="monokaiProLight"] {
+  color-scheme: light;
+  --bg: #faf4f2;
+  --surface: #ede7e5;
+  --surface-hover: #ddd7d6;
+  --text: #29242a;
+  --muted: #615e5e;
+  --separator: #ddd7d6;
+  --border: #bfbaba;
+  --accent: #177188;
+  --accent-text: #ffffff;
+  --kbd-bg: #ffffff;
+  --ok: #1b6f4a;
+  --error: #e14775;
+  --error-text: #ad375a;
+  --warning-text: #8c5407;
+  --event-commits: #177188;
+  --event-force: #b83a60;
+  --event-new-branch: #1d7750;
+  --event-deleted-branch: #ad4a26;
+  --event-new-tag: #6f57bc;
+  --event-moved-tag: #975a07;
+  --event-deleted-tag: #6b6768;
+  --warning-bg: #eadbcc;
+  --ok-bg: #d7e0d8;
+  --error-bg: #f1dade;
+  --backdrop: rgb(0 0 0 / 0.25);
+}
+
+:root[data-theme="monokaiProLightSun"] {
+  color-scheme: light;
+  --bg: #f8efe7;
+  --surface: #ede5de;
+  --surface-hover: #ded5d0;
+  --text: #2c232e;
+  --muted: #615c58;
+  --separator: #dbd2cd;
+  --border: #bfb6b3;
+  --accent: #216ba9;
+  --accent-text: #ffffff;
+  --kbd-bg: #ffffff;
+  --ok: #1a6b58;
+  --error: #ce4770;
+  --error-text: #a6395a;
+  --warning-text: #8a5103;
+  --event-commits: #216ba9;
+  --event-force: #b13d60;
+  --event-new-branch: #1c7460;
+  --event-deleted-branch: #ae4723;
+  --event-new-tag: #6851a2;
+  --event-moved-tag: #965803;
+  --event-deleted-tag: #6b6561;
+  --warning-bg: #e8d7c3;
+  --ok-bg: #d5dbd1;
+  --error-bg: #eed6d4;
+  --backdrop: rgb(0 0 0 / 0.25);
+}
+
+:root[data-theme="monokaiClassic"] {
+  --bg: #272822;
+  --surface: #3b3c35;
+  --surface-hover: #4b4c44;
+  --text: #fdfff1;
+  --muted: #bbbbb5;
+  --separator: #45463f;
+  --border: #63645c;
+  --accent: #e6db74;
+  --accent-text: #272822;
+  --kbd-bg: #45463f;
+  --ok: #a6e22e;
+  --error: #f92672;
+  --error-text: #fb7ba9;
+  --warning-text: #e6db74;
+  --event-commits: #66d9ef;
+  --event-force: #fb7ba9;
+  --event-new-branch: #a6e22e;
+  --event-deleted-branch: #fd971f;
+  --event-new-tag: #b991ff;
+  --event-moved-tag: #e6db74;
+  --event-deleted-tag: #a5a69d;
+  --warning-bg: #46452f;
+  --ok-bg: #3b4624;
+  --error-bg: #453435;
+}
+
 html,
 body {
   height: 100%;

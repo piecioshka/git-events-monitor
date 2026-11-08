@@ -32,7 +32,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🔎 Instant filter, problems-only and unsynced-only views, keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🔊 A different sound for each kind of event _(turn them all off or pick which ones you want, with a preview in Settings)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
-- 🎨 Fourteen dark themes _(Darcula, Monokai Pro, Nord, Dracula, One Dark, Gruvbox, Solarized, Tokyo Night, Catppuccin and five of its own)_
+- 🎨 21 color themes _(Darcula, the whole Monokai Pro family with its two light variants, Nord, Dracula, One Dark, Gruvbox, Solarized, Tokyo Night, Catppuccin and five of its own)_
 - ↔️ Three window widths _(narrow, medium or wide, with labels next to the toolbar icons)_
 - 🧹 Clean uninstall from Settings _(removes the app and all its data, never your repositories or SSH keys)_
 
