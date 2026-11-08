@@ -77,12 +77,27 @@ function workspacesSection(deps: SettingsViewDeps): HTMLElement {
       t("removeWorkspace", { path }),
       icon("trash"),
     );
-    remove.addEventListener("click", () => {
-      deps.save((current) => ({
-        ...current,
-        workspaces: removeWorkspace(current.workspaces, path),
-      }));
-    });
+    const confirmRemoval = (): void => {
+      const yes = el("button", "button button-danger", t("removeConfirm"));
+      yes.type = "button";
+      yes.addEventListener("click", () => {
+        deps.save((current) => ({
+          ...current,
+          workspaces: removeWorkspace(current.workspaces, path),
+        }));
+      });
+      const no = el("button", "button", t("cancel"));
+      no.type = "button";
+      no.addEventListener("click", () => {
+        confirmation.replaceWith(remove);
+        remove.focus();
+      });
+      const confirmation = el("div", "workspace-confirm");
+      confirmation.append(yes, no);
+      remove.replaceWith(confirmation);
+      no.focus();
+    };
+    remove.addEventListener("click", confirmRemoval);
     item.append(text, remove);
     list.append(item);
   }
@@ -162,7 +177,7 @@ function uninstallSection(deps: SettingsViewDeps): HTMLElement {
     const yes = el("button", "button button-danger", t("uninstallConfirm"));
     yes.type = "button";
     yes.addEventListener("click", () => void confirm());
-    const no = el("button", "button", t("uninstallCancel"));
+    const no = el("button", "button", t("cancel"));
     no.type = "button";
     no.addEventListener("click", showStart);
     actions.replaceChildren(yes, no);

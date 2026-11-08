@@ -1301,6 +1301,19 @@ button {
   text-overflow: ellipsis;
 }
 
+.workspace-confirm {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 1px 0;
+}
+
+.workspace-confirm .button {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 .workspace-remove:hover {
   color: var(--error-text);
 }
