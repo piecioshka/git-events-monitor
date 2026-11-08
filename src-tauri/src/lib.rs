@@ -5,6 +5,7 @@ pub mod git;
 pub mod links;
 pub mod model;
 pub mod monitor;
+pub mod notifications;
 pub mod sounds;
 pub mod ssh;
 pub mod store;
@@ -21,12 +22,10 @@ use std::time::{Duration, Instant};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tauri_plugin_notification::{ActionPerformed, NotificationExt};
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(45);
 const STARTUP_DELAY: Duration = Duration::from_secs(2);
 const SNAPSHOT_EVENT: &str = "snapshot-updated";
-const NOTIFICATION_URL_KEY: &str = "url";
 /// Passed by the LaunchAgent, so a login start can stay silent.
 const AUTOSTART_ARG: &str = "--autostart";
 
@@ -136,17 +135,18 @@ impl Drop for CycleGuard<'_> {
     }
 }
 
-struct TauriNotifier {
-    app: AppHandle,
-}
+struct TauriNotifier;
 
 impl Notifier for TauriNotifier {
     fn notify(&self, title: &str, body: &str, url: Option<&str>) {
-        let mut notification = self.app.notification().builder().title(title).body(body);
-        if let Some(url) = url {
-            notification = notification.extra(NOTIFICATION_URL_KEY, url);
-        }
-        let _ = notification.show();
+        notifications::show(
+            title.to_string(),
+            body.to_string(),
+            url.map(str::to_string),
+            |url| {
+                let _ = open_github_page(url.to_string());
+            },
+        );
     }
 
     fn play_sounds(&self, kinds: Vec<EventKind>) {
@@ -217,7 +217,7 @@ async fn run_check(app: &AppHandle) {
     let _ = app.emit(SNAPSHOT_EVENT, &started);
 
     let settings = ctx.settings();
-    let notifier = TauriNotifier { app: app.clone() };
+    let notifier = TauriNotifier;
     let snapshot = {
         let mut state = ctx.state.lock().await;
         let snapshot = Monitor::new()
@@ -351,18 +351,6 @@ fn preview_sound(kind: EventKind) {
     sounds::play(vec![kind]);
 }
 
-/// A click on a notification opens the page it carries.
-fn open_page_of_clicked_notification(performed: &ActionPerformed) {
-    if performed.action_id() != "tap" {
-        return;
-    }
-    let extra = performed.notification().map(|n| n.extra());
-    let url = extra.and_then(|extra| extra.get(NOTIFICATION_URL_KEY)?.as_str());
-    if let Some(url) = url {
-        let _ = open_github_page(url.to_string());
-    }
-}
-
 /// Opens a GitHub page in the default browser. Other addresses are refused.
 #[tauri::command]
 fn open_github_page(url: String) -> Result<(), String> {
@@ -466,9 +454,7 @@ fn on_window_event(app: &AppHandle, event: &WindowEvent) {
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
-    handle
-        .notification()
-        .on_action(open_page_of_clicked_notification)?;
+    notifications::init(&app.config().identifier);
     let dir = app.path().app_config_dir()?;
     std::fs::create_dir_all(&dir)?;
     let settings = store::load_settings(&dir);
@@ -506,7 +492,6 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             tray::show_window(app);
         }))
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![AUTOSTART_ARG]),

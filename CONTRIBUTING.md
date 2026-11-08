@@ -58,7 +58,7 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 
 ## Links
 
-`visibility::github_web_url` gives the web page of a github.com remote and `links.rs` builds the page of each event when it is created, stored in `RepoEvent::url`. A notification carries the page of its most important event (`links::notification_url`). Links and clicked notifications open through `open_github_page`, which refuses anything outside `https://github.com/`. Other hosts get no links.
+`visibility::github_web_url` gives the web page of a github.com remote and `links.rs` builds the page of each event when it is created, stored in `RepoEvent::url`. A notification carries the page of its most important event (`links::notification_url`), and `notifications.rs` waits for a click on it, which the Tauri notification plugin does not report on macOS. Links and clicked notifications open through `open_github_page`, which refuses anything outside `https://github.com/`. Other hosts get no links.
 
 ## Private label
 
