@@ -1,4 +1,4 @@
-import type { AppInfo, Settings } from "../api";
+import type { AppInfo, Settings, WindowWidth } from "../api";
 import { el, iconButton } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -47,6 +47,33 @@ function toggleRow(
     deps.save((current) => ({ ...current, [key]: checked }));
   });
   row.append(el("span", "settings-label", t(label)), input);
+  return row;
+}
+
+const widthOptions: ReadonlyArray<{ value: WindowWidth; label: MessageKey }> = [
+  { value: "narrow", label: "widthNarrow" },
+  { value: "medium", label: "widthMedium" },
+  { value: "wide", label: "widthWide" },
+];
+
+function widthRow(deps: SettingsViewDeps): HTMLElement {
+  const row = el("label", "settings-row switch-row");
+  const select = el("select", "sort-select");
+  for (const { value, label } of widthOptions) {
+    const option = el("option", "sort-option", t(label));
+    option.value = value;
+    option.selected = value === deps.settings.windowWidth;
+    select.append(option);
+  }
+  select.addEventListener("change", () => {
+    const chosen = widthOptions.find((o) => o.value === select.value);
+    // A focused select would swallow the single-key shortcuts.
+    select.blur();
+    if (chosen) {
+      deps.save((current) => ({ ...current, windowWidth: chosen.value }));
+    }
+  });
+  row.append(el("span", "settings-label", t("windowWidth")), select);
   return row;
 }
 
@@ -176,6 +203,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "notificationsEnabled", "notificationsEnabled"),
       toggleRow(deps, "trayVisible", "trayVisible"),
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
+      widthRow(deps),
     ),
     aboutSection(deps.appInfo),
   );

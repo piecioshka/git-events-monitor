@@ -15,7 +15,7 @@
         "label": "main",
         "title": "Git Events Monitor",
         "theme": "Dark",
-        "width": 380,
+        "width": 540,
         "height": 560,
         "decorations": false,
         "visible": false,

@@ -4,6 +4,26 @@ use std::collections::BTreeMap;
 /// Full refname -> sha.
 pub type RefMap = BTreeMap<String, String>;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WindowWidth {
+    Narrow,
+    #[default]
+    Medium,
+    Wide,
+}
+
+impl WindowWidth {
+    /// Logical pixels.
+    pub fn pixels(self) -> f64 {
+        match self {
+            WindowWidth::Narrow => 440.0,
+            WindowWidth::Medium => 540.0,
+            WindowWidth::Wide => 680.0,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -13,6 +33,7 @@ pub struct Settings {
     pub notifications_enabled: bool,
     pub tray_visible: bool,
     pub launch_at_login: bool,
+    pub window_width: WindowWidth,
 }
 
 impl Default for Settings {
@@ -24,6 +45,7 @@ impl Default for Settings {
             notifications_enabled: true,
             tray_visible: true,
             launch_at_login: true,
+            window_width: WindowWidth::default(),
         }
     }
 }
@@ -157,6 +179,19 @@ mod tests {
         let v = serde_json::to_value(&e).unwrap();
         assert_eq!(v["host"], "git.example.com");
         assert_eq!(v["kind"], "vpn");
+    }
+
+    #[test]
+    fn settings_saved_before_window_width_use_the_default() {
+        let s: Settings = serde_json::from_str(r#"{"intervalMinutes": 7}"#).unwrap();
+        assert_eq!(s.interval_minutes, 7);
+        assert_eq!(s.window_width, WindowWidth::Medium);
+    }
+
+    #[test]
+    fn window_widths_grow() {
+        assert!(WindowWidth::Narrow.pixels() < WindowWidth::Medium.pixels());
+        assert!(WindowWidth::Medium.pixels() < WindowWidth::Wide.pixels());
     }
 
     #[test]

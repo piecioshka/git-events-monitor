@@ -4,6 +4,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 // Types mirror src-tauri/src/model.rs (serde camelCase).
 
+export type WindowWidth = "narrow" | "medium" | "wide";
+
 export interface Settings {
   workspaces: string[];
   intervalMinutes: number;
@@ -11,6 +13,7 @@ export interface Settings {
   notificationsEnabled: boolean;
   trayVisible: boolean;
   launchAtLogin: boolean;
+  windowWidth: WindowWidth;
 }
 
 export type EventKind =

@@ -328,6 +328,7 @@ export function createMockBackend(mode: string | null): Backend {
     notificationsEnabled: true,
     trayVisible: true,
     launchAtLogin: true,
+    windowWidth: "medium",
   };
   let snapshot: Snapshot =
     mode === "empty" || mode === "checking"

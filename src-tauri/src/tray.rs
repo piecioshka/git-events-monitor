@@ -1,12 +1,14 @@
+use crate::model::WindowWidth;
 use std::time::{Duration, Instant};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, WebviewWindow, Wry};
 use tauri_plugin_positioner::{Position, WindowExt};
 
 pub const TRAY_ID: &str = "main";
 pub const WINDOW_LABEL: &str = "main";
+const WINDOW_HEIGHT: f64 = 560.0;
 const APP_NAME: &str = "Git Events Monitor";
 
 const MENU_OPEN: &str = "open";
@@ -98,12 +100,11 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
 
 /// Shows and focuses the main window: below the tray icon when the tray is
 /// visible (and its position is known), centered otherwise.
-pub fn show_window(app: &AppHandle) {
-    let Some(window) = main_window(app) else {
-        return;
-    };
-    let ctx = app.try_state::<crate::AppCtx>();
-    let tray_visible = ctx.as_ref().is_none_or(|c| c.settings().tray_visible);
+/// Under the tray icon, or centered when the icon is hidden or not yet known.
+fn place_window(app: &AppHandle, window: &WebviewWindow) {
+    let tray_visible = app
+        .try_state::<crate::AppCtx>()
+        .is_none_or(|c| c.settings().tray_visible);
     let positioned = tray_visible
         && window
             .move_window_constrained(Position::TrayBottomCenter)
@@ -111,7 +112,25 @@ pub fn show_window(app: &AppHandle) {
     if !positioned {
         let _ = window.center();
     }
-    if let Some(ctx) = ctx {
+}
+
+/// Resizes the window; an open window moves too, to stay under the tray icon.
+pub fn apply_width(app: &AppHandle, width: WindowWidth) {
+    let Some(window) = main_window(app) else {
+        return;
+    };
+    let _ = window.set_size(LogicalSize::new(width.pixels(), WINDOW_HEIGHT));
+    if window.is_visible().unwrap_or(false) {
+        place_window(app, &window);
+    }
+}
+
+pub fn show_window(app: &AppHandle) {
+    let Some(window) = main_window(app) else {
+        return;
+    };
+    place_window(app, &window);
+    if let Some(ctx) = app.try_state::<crate::AppCtx>() {
         ctx.mark_shown();
         ctx.reset_dialog_open();
     }
