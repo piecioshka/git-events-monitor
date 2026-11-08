@@ -11,6 +11,7 @@
 - `npm run dev` - runs the app with hot reload (`tauri dev`)
 - `npm run vite:dev` - frontend only, in a browser, with the dev mock
 - `npm run build` - release build: `.app` and `.dmg` in `src-tauri/target/release/bundle/`, signed ad hoc (`signingIdentity: "-"`) so notifications work
+- `npm run install:app` - release build plus install into `/Applications` (stops a running instance first, replaces the old bundle)
 - `npm run typecheck` - TypeScript check
 - `npm test` - frontend tests (Vitest)
 - `npm run test:rust` - backend tests (cargo)

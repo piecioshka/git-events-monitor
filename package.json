@@ -9,6 +9,7 @@
     "vite:build": "tsc --noEmit && vite build",
     "dev": "tauri dev",
     "build": "tauri build",
+    "install:app": "bash scripts/install-app.sh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
