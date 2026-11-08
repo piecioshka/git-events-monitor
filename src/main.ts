@@ -31,8 +31,6 @@ interface App {
   root: HTMLElement;
   settings: Settings;
   appInfo: AppInfo;
-  githubTokenSet: boolean;
-  githubError: string | null;
   snapshot: Snapshot;
   saves: SaveQueue<Settings>;
   route: Route;
@@ -120,25 +118,6 @@ async function save(
   render(app);
 }
 
-async function setGithubToken(app: App, token: string): Promise<void> {
-  try {
-    await app.backend.setGithubToken(token);
-    app.githubTokenSet = true;
-    app.githubError = null;
-  } catch (error) {
-    app.githubError = String(error);
-  }
-  render(app);
-}
-
-async function deleteGithubToken(app: App): Promise<void> {
-  await app.backend.deleteGithubToken();
-  app.githubTokenSet = false;
-  app.githubError = null;
-  app.snapshot = { ...app.snapshot, githubIssue: null };
-  render(app);
-}
-
 const SCROLL_CONTAINERS = [".settings-body", ".list-body"];
 
 function scrollOffsets(root: HTMLElement): Map<string, number> {
@@ -205,11 +184,6 @@ function render(app: App): void {
       appInfo: app.appInfo,
       theme: currentTheme(),
       saveError: app.saveError,
-      githubTokenSet: app.githubTokenSet,
-      githubIssue: app.snapshot.githubIssue,
-      githubError: app.githubError,
-      setGithubToken: (token) => void setGithubToken(app, token),
-      deleteGithubToken: () => void deleteGithubToken(app),
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
       back: () => navigate(app, app.lastTab),
@@ -257,32 +231,25 @@ async function start(root: HTMLElement): Promise<void> {
       early = next;
       return;
     }
-    const githubIssueChanged = app.snapshot.githubIssue !== next.githubIssue;
     app.snapshot = next;
     if (app.route !== "ssh") {
       app.topbar?.setChecking(next.checking);
     }
     app.listView?.update(app.settings, next);
-    // With a token saved the settings view has no field a re-render could clear.
-    const showsGithubIssue =
-      app.route === "settings" && app.githubTokenSet && githubIssueChanged;
-    if (app.route === "events" || showsGithubIssue) {
+    if (app.route === "events") {
       render(app);
     }
   });
-  const [settings, fetched, appInfo, githubTokenSet] = await Promise.all([
+  const [settings, fetched, appInfo] = await Promise.all([
     backend.getSettings(),
     backend.getSnapshot(),
     backend.getAppInfo(),
-    backend.hasGithubToken(),
   ]);
   const ready: App = {
     backend,
     root,
     settings,
     appInfo,
-    githubTokenSet,
-    githubError: null,
     snapshot: fetched,
     saves: createSaveQueue(settings, (next) => backend.saveSettings(next)),
     route: currentRoute(),

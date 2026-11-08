@@ -1,8 +1,6 @@
 import type {
   AccessError,
   AppInfo,
-  GithubEventKind,
-  GitEventKind,
   LocalHead,
   RepoEvent,
   RepoStatus,
@@ -106,7 +104,7 @@ function newCommitsPl(count: number | null, ref: string): string {
 
 // Same phrases as `diff::describe` in the Rust backend (notifications).
 const phrases: Record<
-  Exclude<GitEventKind, "newCommits">,
+  Exclude<RepoEvent["kind"], "newCommits">,
   { en: string; pl: string }
 > = {
   forcePush: { en: "force push on", pl: "force push na" },
@@ -117,89 +115,14 @@ const phrases: Record<
   movedTag: { en: "moved tag", pl: "przesunięty tag" },
 };
 
-const actionVerbs = new Map<string, { en: string; pl: string }>([
-  ["opened", { en: "opened", pl: "otwarto" }],
-  ["closed", { en: "closed", pl: "zamknięto" }],
-  ["reopened", { en: "reopened", pl: "ponownie otwarto" }],
-  ["merged", { en: "merged", pl: "scalono" }],
-  ["edited", { en: "edited", pl: "edytowano" }],
-  ["created", { en: "created", pl: "utworzono" }],
-  ["deleted", { en: "deleted", pl: "usunięto" }],
-  ["published", { en: "published", pl: "opublikowano" }],
-  ["released", { en: "released", pl: "wydano" }],
-  ["prereleased", { en: "pre-released", pl: "wydano wstępnie" }],
-  ["assigned", { en: "assigned", pl: "przypisano" }],
-  ["unassigned", { en: "unassigned", pl: "cofnięto przypisanie" }],
-  ["labeled", { en: "labeled", pl: "oznaczono" }],
-  ["unlabeled", { en: "unlabeled", pl: "zdjęto etykietę z" }],
-  ["answered", { en: "answered", pl: "odpowiedziano w" }],
-  ["approved", { en: "approved", pl: "zatwierdzono" }],
-  [
-    "changes_requested",
-    { en: "requested changes on", pl: "poproszono o zmiany w" },
-  ],
-  ["commented", { en: "reviewed", pl: "skomentowano" }],
-]);
-
-// `{verb}` is the translated GitHub action. Polish uses the impersonal past
-// tense, which has no gender to get wrong for a login.
-const githubPhrases: Record<GithubEventKind, { en: string; pl: string }> = {
-  pullRequest: { en: "{verb} pull request", pl: "{verb} pull request" },
-  pullRequestReview: { en: "{verb} pull request", pl: "{verb} pull request" },
-  pullRequestReviewComment: {
-    en: "commented on the code of pull request",
-    pl: "skomentowano kod w pull request",
-  },
-  issue: { en: "{verb} issue", pl: "{verb} issue" },
-  issueComment: { en: "commented on", pl: "skomentowano" },
-  commitComment: { en: "commented on commit", pl: "skomentowano commit" },
-  release: { en: "{verb} release", pl: "{verb} wydanie" },
-  discussion: { en: "{verb} discussion", pl: "{verb} dyskusję" },
-  discussionComment: {
-    en: "commented on discussion",
-    pl: "skomentowano dyskusję",
-  },
-  fork: { en: "forked to", pl: "utworzono forka" },
-  star: { en: "starred the repository", pl: "dodano gwiazdkę" },
-  member: { en: "added collaborator", pl: "dodano współpracownika" },
-  public: {
-    en: "made the repository public",
-    pl: "upubliczniono repozytorium",
-  },
-  wiki: { en: "updated wiki", pl: "zaktualizowano wiki" },
-};
-
-function isGithubKind(kind: RepoEvent["kind"]): kind is GithubEventKind {
-  return kind in githubPhrases;
-}
-
-function describeGithubEvent(
-  event: RepoEvent,
-  kind: GithubEventKind,
-  lang: "en" | "pl",
-): string {
-  const action = event.action ?? "";
-  const verb = actionVerbs.get(action)?.[lang] ?? action;
-  const phrase = githubPhrases[kind][lang].replace("{verb}", () => verb);
-  const text = `${phrase} ${event.refName}`.trim();
-  if (event.actor === null) {
-    return text;
-  }
-  return lang === "pl" ? `${event.actor}: ${text}` : `${event.actor} ${text}`;
-}
-
 export function describeEvent(event: RepoEvent): string {
   const lang = getLanguage();
-  const kind = event.kind;
-  if (isGithubKind(kind)) {
-    return describeGithubEvent(event, kind, lang);
-  }
-  if (kind === "newCommits") {
+  if (event.kind === "newCommits") {
     return lang === "pl"
       ? newCommitsPl(event.count, event.refName)
       : newCommitsEn(event.count, event.refName);
   }
-  return `${phrases[kind][lang]} ${event.refName}`;
+  return `${phrases[event.kind][lang]} ${event.refName}`;
 }
 
 /** Short error text for the list; names the host when the backend knows it. */

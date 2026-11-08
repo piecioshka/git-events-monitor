@@ -9,20 +9,6 @@ export const EVENT_KINDS: readonly EventKind[] = [
   "newTag",
   "movedTag",
   "deletedTag",
-  "pullRequest",
-  "pullRequestReview",
-  "pullRequestReviewComment",
-  "issue",
-  "issueComment",
-  "commitComment",
-  "release",
-  "discussion",
-  "discussionComment",
-  "fork",
-  "star",
-  "member",
-  "public",
-  "wiki",
 ];
 
 export interface FeedItem {
@@ -58,12 +44,6 @@ export function groupByDay(items: readonly FeedItem[]): FeedDay[] {
     }
   }
   return days;
-}
-
-/** Kinds that occur in the feed, in filter order. */
-export function presentKinds(items: readonly FeedItem[]): EventKind[] {
-  const present = new Set(items.map((item) => item.event.kind));
-  return EVENT_KINDS.filter((kind) => present.has(kind));
 }
 
 export function hideKinds(

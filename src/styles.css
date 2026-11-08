@@ -15,11 +15,6 @@
   --event-new-tag: #6b3fc4;
   --event-moved-tag: #8a5a00;
   --event-deleted-tag: #636366;
-  --event-pull-request: #a82a72;
-  --event-issue: #0c7466;
-  --event-release: #3a4fb0;
-  --event-discussion: #85482a;
-  --event-community: #5f6300;
   --warning-text: #8a5a00;
   --warning-bg: #fdf3dc;
   --ok-bg: #e6f4ea;
@@ -50,11 +45,6 @@
   --event-new-tag: #b794ff;
   --event-moved-tag: #f2c14e;
   --event-deleted-tag: #a1a1a8;
-  --event-pull-request: #f08ac4;
-  --event-issue: #4fd1bd;
-  --event-release: #98a6ff;
-  --event-discussion: #d9a17d;
-  --event-community: #c9cd5a;
   --warning-text: #f2c14e;
   --warning-bg: #3a311c;
   --ok-bg: #1f3326;
@@ -687,8 +677,6 @@ button {
   flex: none;
   flex-wrap: wrap;
   gap: 4px;
-  max-height: 96px;
-  overflow-y: auto;
   padding: 8px var(--gutter);
   border-bottom: 1px solid var(--separator);
 }
@@ -792,48 +780,6 @@ button {
 .feed-item.event-deletedTag,
 .feed-chip.event-deletedTag {
   --event-color: var(--event-deleted-tag);
-}
-.feed-item.event-pullRequest,
-.feed-chip.event-pullRequest,
-.feed-item.event-pullRequestReview,
-.feed-chip.event-pullRequestReview,
-.feed-item.event-pullRequestReviewComment,
-.feed-chip.event-pullRequestReviewComment {
-  --event-color: var(--event-pull-request);
-}
-
-.feed-item.event-issue,
-.feed-chip.event-issue,
-.feed-item.event-issueComment,
-.feed-chip.event-issueComment {
-  --event-color: var(--event-issue);
-}
-
-.feed-item.event-release,
-.feed-chip.event-release {
-  --event-color: var(--event-release);
-}
-
-.feed-item.event-discussion,
-.feed-chip.event-discussion,
-.feed-item.event-discussionComment,
-.feed-chip.event-discussionComment,
-.feed-item.event-commitComment,
-.feed-chip.event-commitComment,
-.feed-item.event-wiki,
-.feed-chip.event-wiki {
-  --event-color: var(--event-discussion);
-}
-
-.feed-item.event-fork,
-.feed-chip.event-fork,
-.feed-item.event-star,
-.feed-chip.event-star,
-.feed-item.event-member,
-.feed-chip.event-member,
-.feed-item.event-public,
-.feed-chip.event-public {
-  --event-color: var(--event-community);
 }
 
 .feed-item-head {
@@ -1086,22 +1032,6 @@ button {
   overflow-x: hidden;
   overflow-y: auto;
   padding: 4px 0 16px;
-}
-
-.github-token-form {
-  display: flex;
-  gap: 6px;
-  padding: 4px 0;
-}
-
-.github-token-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.github-token-status {
-  flex: 1;
-  min-width: 0;
 }
 
 .settings-error {

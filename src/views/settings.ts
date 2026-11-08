@@ -1,4 +1,4 @@
-import type { AppInfo, GithubIssue, Language, Settings, Theme } from "../api";
+import type { AppInfo, Language, Settings, Theme } from "../api";
 import { el, iconButton } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -16,11 +16,6 @@ export interface SettingsViewDeps {
   appInfo: AppInfo;
   theme: Theme;
   saveError: string | null;
-  githubTokenSet: boolean;
-  githubIssue: GithubIssue | null;
-  githubError: string | null;
-  setGithubToken(token: string): void;
-  deleteGithubToken(): void;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
   back(): void;
@@ -200,70 +195,6 @@ function themeSection(deps: SettingsViewDeps): HTMLElement {
   return section("sectionTheme", group);
 }
 
-const githubIssueMessages: Record<GithubIssue, MessageKey> = {
-  invalidToken: "githubIssueInvalidToken",
-  rateLimited: "githubIssueRateLimited",
-  unreachable: "githubIssueUnreachable",
-};
-
-function githubTokenForm(deps: SettingsViewDeps): HTMLElement {
-  const form = el("form", "github-token-form");
-  const input = el("input", "github-token-input interval-input");
-  input.type = "password";
-  input.autocomplete = "off";
-  input.spellcheck = false;
-  input.setAttribute("aria-label", t("githubTokenLabel"));
-  input.placeholder = t("githubTokenLabel");
-  const submit = el("button", "button", t("githubTokenSave"));
-  submit.type = "submit";
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (input.value.trim() !== "") {
-      deps.setGithubToken(input.value);
-    }
-  });
-  form.append(input, submit);
-  return form;
-}
-
-function githubTokenSaved(deps: SettingsViewDeps): HTMLElement {
-  const row = el("div", "github-token-form");
-  const remove = el("button", "button", t("githubTokenRemove"));
-  remove.type = "button";
-  remove.addEventListener("click", deps.deleteGithubToken);
-  row.append(
-    el("span", "settings-label github-token-status", t("githubTokenSaved")),
-    remove,
-  );
-  return row;
-}
-
-function githubError(deps: SettingsViewDeps): HTMLElement | null {
-  const message =
-    deps.githubError === "invalidToken"
-      ? t("githubTokenInvalid")
-      : deps.githubError;
-  if (message !== null) {
-    return el("p", "settings-error", message);
-  }
-  return deps.githubTokenSet && deps.githubIssue !== null
-    ? el("p", "settings-error", t(githubIssueMessages[deps.githubIssue]))
-    : null;
-}
-
-function githubSection(deps: SettingsViewDeps): HTMLElement {
-  const children = [
-    el("p", "settings-hint", t("githubHint")),
-    deps.githubTokenSet ? githubTokenSaved(deps) : githubTokenForm(deps),
-  ];
-  const error = githubError(deps);
-  if (error !== null) {
-    error.setAttribute("role", "alert");
-    children.push(error);
-  }
-  return section("sectionGithub", ...children);
-}
-
 function aboutRow(label: MessageKey, value: string): HTMLElement {
   const row = el("div", "settings-row about-row");
   row.append(
@@ -312,7 +243,6 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "trayVisible", "trayVisible"),
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
     ),
-    githubSection(deps),
     languageSection(deps),
     themeSection(deps),
     aboutSection(deps.appInfo),

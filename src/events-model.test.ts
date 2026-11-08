@@ -5,19 +5,10 @@ import {
   groupByDay,
   hideKinds,
   parseHiddenKinds,
-  presentKinds,
-  type FeedItem,
 } from "./events-model";
 
 function event(at: number, refName = "origin/main"): RepoEvent {
-  return {
-    kind: "newCommits",
-    refName,
-    count: 1,
-    at,
-    actor: null,
-    action: null,
-  };
+  return { kind: "newCommits", refName, count: 1, at };
 }
 
 function repo(name: string, events: RepoEvent[]): RepoStatus {
@@ -111,24 +102,5 @@ describe("parseHiddenKinds", () => {
     expect(parseHiddenKinds(null).size).toBe(0);
     expect(parseHiddenKinds("not json").size).toBe(0);
     expect(parseHiddenKinds('{"a":1}').size).toBe(0);
-  });
-});
-
-describe("presentKinds", () => {
-  it("lists only the kinds in the feed, in filter order", () => {
-    const item = (kind: EventKind): FeedItem => ({
-      repo: repo("a", []),
-      event: {
-        kind,
-        refName: "x",
-        count: null,
-        at: 0,
-        actor: null,
-        action: null,
-      },
-    });
-    expect(
-      presentKinds([item("fork"), item("newCommits"), item("fork")]),
-    ).toEqual(["newCommits", "fork"]);
   });
 });

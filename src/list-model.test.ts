@@ -39,13 +39,7 @@ function commitAt(timestamp: number): RepoStatus["latestRemote"] {
 }
 
 function snapshot(overrides: Partial<Snapshot>): Snapshot {
-  return {
-    repos: [],
-    lastCheckAt: null,
-    checking: false,
-    githubIssue: null,
-    ...overrides,
-  };
+  return { repos: [], lastCheckAt: null, checking: false, ...overrides };
 }
 
 describe("sortRepos", () => {

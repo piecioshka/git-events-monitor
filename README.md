@@ -26,7 +26,6 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
 - 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped by day, color-coded, filterable by event type)_
-- 🐙 GitHub activity in the same feed _(pull requests, reviews, issues, comments, releases, discussions, forks, stars, collaborators and wiki for repositories on github.com; optional, needs a personal access token kept in the macOS Keychain)_
 - 🌳 List or folder tree, sorted your way _(problems first, newest commit, name, or most commits to pull)_
 - 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🌓 Light and dark theme, English and Polish
@@ -50,7 +49,6 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 2. Every few minutes the app walks them, finds Git repositories and runs `git fetch --all --prune --no-tags` in each (repositories on the same host one after another over one shared SSH connection, never asking for passwords).
 3. Remote tags are read with `git ls-remote`, so nothing is written to your local tags.
 4. It compares the remote branches and tags with the previous check and turns the difference into events and notifications.
-5. If you saved a GitHub token, it also reads the GitHub Events API for repositories on github.com. Those events appear in the Events tab only and never raise a notification.
 
 ## Install 📦
 
