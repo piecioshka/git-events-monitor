@@ -156,10 +156,23 @@ describe("lastCheckParts", () => {
     });
   });
 
-  it("has no label while checking or before the first check", () => {
-    expect(lastCheckParts({ checking: true, lastCheckAt: 0 }).prefix).toBe("");
-    expect(lastCheckParts({ checking: false, lastCheckAt: null }).prefix).toBe(
-      "",
+  it("keeps the previous date during a check", () => {
+    expect(lastCheckParts({ checking: true, lastCheckAt: 0 }).value).toBe(
+      "1970-01-01 00:00",
     );
+  });
+
+  it("is empty during the very first check", () => {
+    expect(lastCheckParts({ checking: true, lastCheckAt: null })).toEqual({
+      prefix: "",
+      value: "",
+    });
+  });
+
+  it("says when nothing has been checked yet", () => {
+    expect(lastCheckParts({ checking: false, lastCheckAt: null })).toEqual({
+      prefix: "",
+      value: "Not checked yet",
+    });
   });
 });

@@ -32,14 +32,12 @@ export interface LastCheckParts {
   value: string;
 }
 
+/** A running check is shown by the spinning refresh icon, not by this text. */
 export function lastCheckParts(
   snapshot: Pick<Snapshot, "checking" | "lastCheckAt">,
 ): LastCheckParts {
-  if (snapshot.checking) {
-    return { prefix: "", value: t("checking") };
-  }
   if (snapshot.lastCheckAt === null) {
-    return { prefix: "", value: t("lastCheckNever") };
+    return { prefix: "", value: snapshot.checking ? "" : t("lastCheckNever") };
   }
   return {
     prefix: t("lastCheckPrefix"),
