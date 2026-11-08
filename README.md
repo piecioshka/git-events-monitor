@@ -1,32 +1,63 @@
-# Git Events Monitor
-
-A macOS menu bar app that watches your local Git repositories and tells you when something new lands on their remotes: new commits, force pushes, new or deleted branches and tags.
+# Git Events Monitor 🛰️
 
 <!-- prettier-ignore-start -->
-![Repository list, light theme](screenshots/list-light.png)
-![Repository list, dark theme](screenshots/list-dark.png)
+[![CI](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml)
+![macOS](https://img.shields.io/badge/platform-macOS-111827)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
+[![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b)](https://piecioshka.mit-license.org)
 <!-- prettier-ignore-end -->
 
-## Features
+> Know the moment your remotes move. Fetch only, never pull.
 
-- 📡 Finds Git repositories inside the folders you pick and keeps them up to date in the background
-- 🔔 Native notification when a remote gets new commits, a force push, or a new or deleted branch or tag
-- 🗂️ One list with the latest remote commit, how far your branch is ahead or behind, and a short history of events per repository
-- 🔎 Instant filter by name or path
-- 🛡️ Never touches your working trees: your files and checked-out branch stay as they are
-- 🔌 Tells apart a missing VPN connection from an SSH key problem, so you know what to fix
-- 🌙 Light and dark theme, English and Polish
-- ⌨️ Keyboard shortcuts for everything, with a cheat sheet under `?`
-- 🚀 Lives in the menu bar and can start at login
+![Git Events Monitor](screenshots/hero.png)
 
-## Install
+You clone dozens of repositories into one folder: a client project, its infrastructure, a few forks, docs. Teammates push all day, and you find out only when you open the right one. Git Events Monitor sits in the macOS menu bar, quietly runs `git fetch` across every repository it finds under your folders, and tells you what changed: new commits, force pushes, new branches, moved tags.
 
-Build the app from source; the steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
+It never pulls, merges, or checks anything out. Your working trees and local branches stay exactly as you left them.
 
-## Contributing
+## Features ✨
 
-Build instructions and architecture notes are in [CONTRIBUTING.md](CONTRIBUTING.md).
+- 🔔 Native macOS notification when a remote moves _(new commits, force push, new or deleted branch, new, moved or deleted tag; one notification per repository)_
+- 📂 Finds every repository in the folders you pick, however deep _(skips `node_modules` and `tmp`, add as many workspaces as you like)_
+- 🛡️ Fetch only, never pull _(your files, local branches and local tags are never touched)_
+- 🔌 Tells you why a repository is unreachable _(VPN not connected vs. missing SSH key, shown in red without notification spam)_
+- 🗂️ One glance per repository _(latest remote commit with author and date, plus your branch ahead/behind)_
+- ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
+- 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
+- 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
+- 🌓 Light and dark theme, English and Polish
+- 🚀 Starts at login, lives in the menu bar _(both optional)_
 
-## License
+## Screenshots 📸
 
-[MIT](https://piecioshka.mit-license.org)
+| Details of a repository | Settings |
+| --- | --- |
+| ![Repository details](screenshots/details-light.png) | ![Settings](screenshots/settings-dark.png) |
+| **Polish interface** | **Keyboard shortcuts** |
+| ![Polish interface](screenshots/list-pl-dark.png) | ![Cheat sheet](screenshots/cheatsheet-light.png) |
+
+## How it works 🔍
+
+1. You add one or more workspace folders.
+2. Every few minutes the app walks them, finds Git repositories and runs `git fetch --all --prune --no-tags` in each (four at a time, never asking for passwords).
+3. Remote tags are read with `git ls-remote`, so nothing is written to your local tags.
+4. It compares the remote branches and tags with the previous check and turns the difference into events and notifications.
+
+## Install 📦
+
+Requires macOS. Build from source with one command:
+
+```sh
+npm install
+npm run install:app
+```
+
+This builds the app and copies it to `/Applications`. Details are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Contributing 🤝
+
+Development setup, architecture and tests are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License 📄
+
+[The MIT License](https://piecioshka.mit-license.org) @ 2026
