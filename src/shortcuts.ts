@@ -2,7 +2,14 @@ import { el } from "./dom";
 import { t, type MessageKey } from "./i18n";
 
 export type ShortcutAction =
-  "blockTab" | "help" | "focusFilter" | "checkNow" | "settings" | "escape";
+  | "blockTab"
+  | "help"
+  | "focusFilter"
+  | "checkNow"
+  | "settings"
+  | "escape"
+  | "showRepos"
+  | "showSsh";
 
 export interface KeyInput {
   key: string;
@@ -38,6 +45,10 @@ export function resolveShortcut(input: KeyInput): ShortcutAction | null {
       return "checkNow";
     case ",":
       return "settings";
+    case "1":
+      return "showRepos";
+    case "2":
+      return "showSsh";
     default:
       return null;
   }
@@ -60,6 +71,8 @@ export type ShortcutHandlers = Record<
 const cheatsheetRows: ReadonlyArray<{ keys: string[]; label: MessageKey }> = [
   { keys: ["?"], label: "shortcutHelp" },
   { keys: ["/", "⌘K"], label: "shortcutFilter" },
+  { keys: ["1"], label: "shortcutRepos" },
+  { keys: ["2"], label: "shortcutSsh" },
   { keys: ["R"], label: "shortcutCheck" },
   { keys: [",", "⌘,"], label: "shortcutSettings" },
   { keys: ["Esc"], label: "shortcutEscape" },

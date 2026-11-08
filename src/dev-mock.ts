@@ -2,7 +2,14 @@
 // browser (`npm run vite:dev`). Loaded via a dynamic import behind
 // `import.meta.env.DEV`, so production builds never include it.
 // `?mock=empty` starts without workspaces, `?mock=checking` before the first check.
-import type { Backend, RepoEvent, RepoStatus, Settings, Snapshot } from "./api";
+import type {
+  Backend,
+  RepoEvent,
+  RepoStatus,
+  Settings,
+  Snapshot,
+  SshReport,
+} from "./api";
 
 const HOUR = 3600;
 const now = Math.floor(Date.now() / 1000);
@@ -73,12 +80,12 @@ const sampleRepos: RepoStatus[] = [
     name: "data-pipeline",
     relativePath: "data/data-pipeline",
     workspace: "/Users/dev/work",
-    remoteUrl: "ssh://git@vpn-only.internal:7999/data/data-pipeline.git",
+    remoteUrl: "ssh://git@git.example.com:7999/data/data-pipeline.git",
     lastFetchAt: now - 3 * HOUR,
     error: {
       kind: "vpn",
       message:
-        "ssh: connect to host vpn-only.internal port 7999: Operation timed out\nfatal: Could not read from remote repository.",
+        "ssh: connect to host git.example.com port 7999: Operation timed out\nfatal: Could not read from remote repository.",
     },
     latestRemote: {
       sha: "91bd0e7",
@@ -90,10 +97,10 @@ const sampleRepos: RepoStatus[] = [
     events: [event("newCommits", "origin/develop", 20, 12)],
   }),
   repo({
-    name: "billing-api",
-    relativePath: "clients/acme/billing-api",
+    name: "payments-api",
+    relativePath: "clients/acme/payments-api",
     workspace: "/Users/dev/work",
-    remoteUrl: "git@github.com:acme/billing-api.git",
+    remoteUrl: "git@github.com:acme/payments-api.git",
     error: {
       kind: "sshKey",
       message:
@@ -164,6 +171,7 @@ const sampleRepos: RepoStatus[] = [
   }),
   repo({
     name: "mobile-app",
+    remoteUrl: "git@github.com-work:acme/mobile-app.git",
     relativePath: "clients/acme/mobile-app",
     workspace: "/Users/dev/work",
     latestRemote: {
@@ -183,14 +191,104 @@ const sampleRepos: RepoStatus[] = [
     events: [event("deletedTag", "v3.2.1-rc1", 96)],
   }),
   repo({
-    name: "scratch",
-    relativePath: "sandbox/scratch",
+    name: "docs-site",
+    relativePath: "sandbox/docs-site",
     remoteUrl: null,
     hasRemote: false,
     lastFetchAt: null,
     localHead: null,
   }),
 ];
+
+const sampleSshReport: SshReport = {
+  agentStatus: "ok",
+  agentKeys: [
+    {
+      bits: 256,
+      fingerprint: "SHA256:Qm9vZW5Xb3JrS2V5MDFhYmNkZWZnaGlqa2xtbm9wcXI",
+      comment: "dev@work-laptop",
+      keyType: "ED25519",
+    },
+    {
+      bits: 3072,
+      fingerprint: "SHA256:UGVyc29uYWxSc2FLZXkwMmFiY2RlZmdoaWprbG1ub3A",
+      comment: "personal",
+      keyType: "RSA",
+    },
+  ],
+  hosts: [
+    {
+      alias: "git.example.com",
+      hostname: "git.example.com",
+      user: "git",
+      identitiesOnly: true,
+      identityAgent: null,
+      identityFiles: [
+        {
+          path: "~/.ssh/id_work",
+          exists: true,
+          fingerprint: "SHA256:Qm9vZW5Xb3JrS2V5MDFhYmNkZWZnaGlqa2xtbm9wcXI",
+          inAgent: true,
+        },
+      ],
+      agentKeysMayWin: false,
+      repos: [
+        "data-pipeline",
+        "design-tokens",
+        "infra-terraform",
+        "platform-core",
+      ],
+    },
+    {
+      alias: "github.com",
+      hostname: "github.com",
+      user: "git",
+      identitiesOnly: false,
+      identityAgent: null,
+      identityFiles: [
+        {
+          path: "~/.ssh/id_ed25519",
+          exists: true,
+          fingerprint: "SHA256:SG9tZUxhcHRvcEtleTAzYWJjZGVmZ2hpamtsbW5vcHE",
+          inAgent: false,
+        },
+      ],
+      agentKeysMayWin: true,
+      repos: ["payments-api"],
+    },
+    {
+      alias: "github.com-work",
+      hostname: "github.com",
+      user: "git",
+      identitiesOnly: true,
+      identityAgent: "~/.ssh/agent-work.sock",
+      identityFiles: [
+        {
+          path: "~/.ssh/id_work_github",
+          exists: true,
+          fingerprint: "SHA256:V29ya0dpdGh1YktleTA0YWJjZGVmZ2hpamtsbW5vcHE",
+          inAgent: false,
+        },
+        {
+          path: "~/.ssh/id_work_github_old",
+          exists: false,
+          fingerprint: null,
+          inAgent: false,
+        },
+      ],
+      agentKeysMayWin: false,
+      repos: ["mobile-app"],
+    },
+  ],
+  generatedAt: now - 30,
+};
+
+const emptySshReport: SshReport = {
+  agentStatus: "noKeys",
+  agentKeys: [],
+  hosts: [],
+  generatedAt: now,
+};
 
 type Listener<T> = (value: T) => void;
 
@@ -239,6 +337,15 @@ export function createMockBackend(mode: string | null): Backend {
         });
       }, 1500);
     },
+    getSshReport: () =>
+      new Promise((resolve) => {
+        const report = mode === "empty" ? emptySshReport : sampleSshReport;
+        window.setTimeout(
+          () =>
+            resolve({ ...report, generatedAt: Math.floor(Date.now() / 1000) }),
+          600,
+        );
+      }),
     async hideWindow() {},
     pickFolders: async () => ["/Users/dev/side-projects"],
     async onSnapshot(handler) {

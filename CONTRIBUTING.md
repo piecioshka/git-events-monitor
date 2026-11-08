@@ -31,14 +31,15 @@ Backend (`src-tauri/src/`):
 - `diff.rs` - compares two ref maps and turns the difference into events (new commits, force push, new or deleted branch, new, deleted or moved tag) and notification text.
 - `monitor.rs` - one check cycle: discovery, fetch of up to 4 repos at a time, diff against the persisted state, notifications, snapshot for the UI.
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
+- `ssh.rs` - read-only "SSH keys" report: finds the SSH host (or `~/.ssh/config` alias) of every repository remote, resolves it with `ssh -G` (prints the config, never connects), lists agent keys with `ssh-add -l` and fingerprints identity files with `ssh-keygen -lf` on their `.pub` files. Private keys are only checked for existence, never read. Every command has a 5 s timeout.
 - `tray.rs` - menu bar icon, its menu and the popover window position.
 - `lib.rs` - Tauri setup: commands, timer, single instance, autostart, snapshot events.
 
 Frontend (`src/`, vanilla TypeScript):
 
-- `main.ts` - app state, routing (`#/` and `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
+- `main.ts` - app state, routing (`#/` repositories, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
 - `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
-- `views/list.ts`, `views/settings.ts` - the two views; `list-model.ts` and `settings-model.ts` hold their pure logic.
+- `views/list.ts`, `views/ssh.ts`, `views/settings.ts` - the views; `list-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic; `tabs.ts` is the tab bar above the repositories and SSH keys views.
 - `i18n.ts`, `format.ts`, `theme.ts`, `shortcuts.ts`, `topbar.ts`, `dom.ts`, `icons.ts` - helpers.
 
 ## How checking works
@@ -58,6 +59,16 @@ cargo run --manifest-path src-tauri/Cargo.toml --example scan -- /path/to/worksp
 ```
 
 It prints one line per repository (relative path, `ok` / `no-remote` / `error:<kind>`, latest remote branch and its Unix timestamp) and a totals line. It runs `git fetch` and `git ls-remote` in the repositories it finds.
+
+## SSH report example
+
+Prints the SSH keys report for a workspace without starting the app:
+
+```sh
+cargo run --manifest-path src-tauri/Cargo.toml --example ssh_report -- /path/to/workspace
+```
+
+It reads remotes with `git remote`, then runs `ssh -G`, `ssh-add -l` and `ssh-keygen -lf` on public keys. It never fetches, never connects to a host and prints only paths and fingerprints.
 
 ## Data files
 

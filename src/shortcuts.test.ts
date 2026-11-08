@@ -26,6 +26,13 @@ describe("resolveShortcut", () => {
     expect(resolveShortcut(key("Escape"))).toBe("escape");
   });
 
+  it("switches tabs with 1 and 2 outside text fields", () => {
+    expect(resolveShortcut(key("1"))).toBe("showRepos");
+    expect(resolveShortcut(key("2"))).toBe("showSsh");
+    expect(resolveShortcut(key("2", { inEditable: true }))).toBeNull();
+    expect(resolveShortcut(key("1", { metaKey: true }))).toBeNull();
+  });
+
   it("ignores single keys while typing, except Escape", () => {
     expect(resolveShortcut(key("r", { inEditable: true }))).toBeNull();
     expect(resolveShortcut(key("/", { inEditable: true }))).toBeNull();

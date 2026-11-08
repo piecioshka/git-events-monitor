@@ -77,6 +77,43 @@ export interface Snapshot {
   checking: boolean;
 }
 
+// Mirrors src-tauri/src/ssh.rs.
+
+export interface AgentKey {
+  bits: number | null;
+  fingerprint: string;
+  comment: string;
+  keyType: string;
+}
+
+export interface IdentityFile {
+  /** As printed by `ssh -G`, with a leading `~` kept. */
+  path: string;
+  exists: boolean;
+  fingerprint: string | null;
+  inAgent: boolean;
+}
+
+export interface SshHost {
+  alias: string;
+  hostname: string;
+  user: string | null;
+  identitiesOnly: boolean;
+  identityAgent: string | null;
+  identityFiles: IdentityFile[];
+  agentKeysMayWin: boolean;
+  repos: string[];
+}
+
+export type AgentStatus = "ok" | "noKeys" | "unavailable";
+
+export interface SshReport {
+  agentKeys: AgentKey[];
+  agentStatus: AgentStatus;
+  hosts: SshHost[];
+  generatedAt: number;
+}
+
 export type Unlisten = () => void;
 
 export interface Backend {
@@ -84,6 +121,7 @@ export interface Backend {
   saveSettings(settings: Settings): Promise<Settings>;
   getSnapshot(): Promise<Snapshot>;
   checkNow(): Promise<void>;
+  getSshReport(): Promise<SshReport>;
   hideWindow(): Promise<void>;
   /** Opens the native folder picker; returns the chosen paths (empty when cancelled). */
   pickFolders(): Promise<string[]>;
@@ -103,6 +141,7 @@ const tauriBackend: Backend = {
   saveSettings: (settings) => invoke<Settings>("save_settings", { settings }),
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   checkNow: () => invoke<void>("check_now"),
+  getSshReport: () => invoke<SshReport>("get_ssh_report"),
   hideWindow: () => invoke<void>("hide_window"),
   async pickFolders() {
     // Keeps the window from hiding while the native dialog has focus.

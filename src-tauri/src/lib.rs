@@ -4,6 +4,7 @@ pub mod errors;
 pub mod git;
 pub mod model;
 pub mod monitor;
+pub mod ssh;
 pub mod store;
 pub mod tray;
 
@@ -307,6 +308,21 @@ fn get_snapshot(ctx: State<'_, AppCtx>) -> Snapshot {
     lock(&ctx.snapshot).clone()
 }
 
+/// SSH keys report for the repositories of the current snapshot (no git calls).
+#[tauri::command]
+async fn get_ssh_report(app: AppHandle) -> ssh::SshReport {
+    let repos: Vec<(String, Option<String>)> = {
+        let ctx = app.state::<AppCtx>();
+        let snapshot = lock(&ctx.snapshot);
+        snapshot
+            .repos
+            .iter()
+            .map(|r| (r.name.clone(), r.remote_url.clone()))
+            .collect()
+    };
+    ssh::build_report(&repos).await
+}
+
 #[tauri::command]
 fn check_now(app: AppHandle) {
     spawn_check(&app);
@@ -398,6 +414,7 @@ pub fn run() {
             get_settings,
             save_settings,
             get_snapshot,
+            get_ssh_report,
             check_now,
             hide_window,
             set_dialog_open

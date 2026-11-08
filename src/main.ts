@@ -10,12 +10,19 @@ import {
 } from "./theme";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
 import { createTopbar, type Topbar } from "./topbar";
+import { createTabs } from "./tabs";
 import { createListView, type ListView } from "./views/list";
 import { createSettingsView } from "./views/settings";
+import { createSshView, type SshViewState } from "./views/ssh";
 
-type Route = "list" | "settings";
+type Route = "list" | "ssh" | "settings";
+type TabRoute = Exclude<Route, "settings">;
 
-const SETTINGS_HASH = "#/settings";
+const HASHES: Record<Route, string> = {
+  list: "#/",
+  ssh: "#/ssh",
+  settings: "#/settings",
+};
 
 interface App {
   backend: Backend;
@@ -27,21 +34,62 @@ interface App {
   saveError: string | null;
   topbar: Topbar | null;
   listView: ListView | null;
+  ssh: SshViewState;
+  /** Tab to return to from settings. */
+  lastTab: TabRoute;
 }
 
 function currentRoute(): Route {
-  return window.location.hash === SETTINGS_HASH ? "settings" : "list";
+  switch (window.location.hash) {
+    case HASHES.settings:
+      return "settings";
+    case HASHES.ssh:
+      return "ssh";
+    default:
+      return "list";
+  }
 }
 
 /** Updates the hash and renders right away, so callers can act on the new view. */
 function navigate(app: App, route: Route): void {
-  const hash = route === "settings" ? SETTINGS_HASH : "#/";
+  const hash = HASHES[route];
   if (window.location.hash !== hash) {
     window.location.hash = hash;
   }
   if (app.route !== route) {
     render(app);
   }
+}
+
+/** Reads the SSH report again; the view shows the previous one meanwhile. */
+async function loadSsh(app: App): Promise<void> {
+  if (app.ssh.loading) {
+    return;
+  }
+  app.ssh = { ...app.ssh, loading: true };
+  renderIfSsh(app);
+  try {
+    const report = await app.backend.getSshReport();
+    app.ssh = { loading: false, report, error: null };
+  } catch (error) {
+    app.ssh = { loading: false, report: null, error: String(error) };
+  }
+  renderIfSsh(app);
+}
+
+function renderIfSsh(app: App): void {
+  if (app.route === "ssh") {
+    render(app);
+  }
+}
+
+/** Topbar refresh and `r`: a git check on the repositories tab, a new SSH report on the SSH tab. */
+function refresh(app: App): void {
+  if (currentRoute() === "ssh") {
+    void loadSsh(app);
+    return;
+  }
+  void app.backend.checkNow();
 }
 
 function applySettings(settings: Settings): void {
@@ -100,12 +148,23 @@ function render(app: App): void {
   const previousRoute = app.route;
   const offsets = scrollOffsets(app.root);
   app.route = route;
+  if (route !== "settings") {
+    app.lastTab = route;
+  }
+  const sshNeverLoaded = app.ssh.report === null && app.ssh.error === null;
+  const openingSsh = previousRoute !== "ssh" || sshNeverLoaded;
+  if (route === "ssh" && openingSsh && !app.ssh.loading) {
+    // Opening the tab reads a fresh report; loadSsh renders right away
+    // (loading state) and again when the report arrives.
+    void loadSsh(app);
+    return;
+  }
   app.topbar = createTopbar(
     app.settings.language,
     currentTheme(),
-    app.snapshot.checking,
+    route === "ssh" ? app.ssh.loading : app.snapshot.checking,
     {
-      checkNow: () => void app.backend.checkNow(),
+      checkNow: () => refresh(app),
       toggleLanguage: () =>
         void save(app, (current) => ({
           ...current,
@@ -117,7 +176,7 @@ function render(app: App): void {
           theme: oppositeTheme(currentTheme()),
         })),
       openSettings: () =>
-        navigate(app, route === "settings" ? "list" : "settings"),
+        navigate(app, route === "settings" ? app.lastTab : "settings"),
     },
   );
   app.listView = null;
@@ -129,21 +188,30 @@ function render(app: App): void {
       saveError: app.saveError,
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
-      back: () => navigate(app, "list"),
+      back: () => navigate(app, app.lastTab),
     });
+    app.root.replaceChildren(app.topbar.element, view);
+    restoreScroll(app.root, offsets, previousRoute, route);
+    return;
+  }
+  if (route === "ssh") {
+    view = createSshView(app.ssh);
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
     });
     view = app.listView.element;
   }
-  app.root.replaceChildren(app.topbar.element, view);
+  const tabs = createTabs(route === "ssh" ? "ssh" : "repos", (tab) =>
+    navigate(app, tab === "ssh" ? "ssh" : "list"),
+  );
+  app.root.replaceChildren(app.topbar.element, tabs, view);
   restoreScroll(app.root, offsets, previousRoute, route);
 }
 
 function escape(app: App): void {
   if (currentRoute() === "settings") {
-    navigate(app, "list");
+    navigate(app, app.lastTab);
     return;
   }
   if (app.listView?.clearFilter()) {
@@ -163,7 +231,9 @@ async function start(root: HTMLElement): Promise<void> {
       return;
     }
     app.snapshot = next;
-    app.topbar?.setChecking(next.checking);
+    if (app.route !== "ssh") {
+      app.topbar?.setChecking(next.checking);
+    }
     app.listView?.update(app.settings, next);
   });
   const [settings, fetched] = await Promise.all([
@@ -180,6 +250,8 @@ async function start(root: HTMLElement): Promise<void> {
     saveError: null,
     topbar: null,
     listView: null,
+    ssh: { loading: false, report: null, error: null },
+    lastTab: "list",
   };
   app = ready;
   if (early !== null) {
@@ -205,8 +277,10 @@ async function start(root: HTMLElement): Promise<void> {
       navigate(ready, "list");
       ready.listView?.focusFilter();
     },
-    checkNow: () => void backend.checkNow(),
+    checkNow: () => refresh(ready),
     settings: () => navigate(ready, "settings"),
+    showRepos: () => navigate(ready, "list"),
+    showSsh: () => navigate(ready, "ssh"),
     escape: () => escape(ready),
   });
 }

@@ -59,7 +59,10 @@ describe("sortRepos", () => {
 
 describe("matchesFilter", () => {
   it("matches name or relative path, case-insensitive", () => {
-    const r = repo({ name: "platform-core", relativePath: "clients/acme/platform-core" });
+    const r = repo({
+      name: "platform-core",
+      relativePath: "clients/acme/platform-core",
+    });
     expect(matchesFilter(r, "")).toBe(true);
     expect(matchesFilter(r, "PLATFORM")).toBe(true);
     expect(matchesFilter(r, "acme")).toBe(true);
