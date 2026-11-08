@@ -141,6 +141,8 @@ pub struct RepoStatus {
     pub is_private: bool,
     /// Web page of the repository, known only for GitHub.
     pub web_url: Option<String>,
+    /// The key ssh offers first for this remote; `None` when it does not use SSH.
+    pub ssh_key: Option<String>,
 }
 
 /// What the Settings view shows about the running build.

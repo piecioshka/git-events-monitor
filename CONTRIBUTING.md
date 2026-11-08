@@ -32,6 +32,7 @@ Backend (`src-tauri/src/`):
 - `monitor.rs` - one check cycle: discovery, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), local reads right after each fetch, diff against the persisted state, notifications, snapshot for the UI.
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
 - `ssh.rs` - read-only "SSH keys" report: finds the SSH host (or `~/.ssh/config` alias) of every repository remote, resolves it with `ssh -G` (prints the config, never connects), lists agent keys with `ssh-add -l` and fingerprints identity files with `ssh-keygen -lf` on their `.pub` files. Private keys are only checked for existence, never read. Every command has a 5 s timeout. When no `IdentityFile` is configured, `ssh -G` lists ssh's built-in defaults (`~/.ssh/id_rsa`, `id_ed25519` and so on); they are marked `isDefault` and the view hides the missing ones, while a missing file the user configured stays red.
+- `ssh::first_keys` gives the repository details the key ssh offers first for each host, from the same data as the report and without connecting anywhere.
 - `tray.rs` - menu bar icon, its menu, the popover window position and its width mode.
 - `uninstall.rs` - the list of files the app leaves on the disk and their removal (see "Uninstall").
 - `lib.rs` - Tauri setup: commands, timer, single instance, autostart, snapshot events.

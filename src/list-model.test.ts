@@ -23,6 +23,7 @@ function repo(overrides: Partial<RepoStatus>): RepoStatus {
     localHead: null,
     isPrivate: false,
     webUrl: null,
+    sshKey: null,
     untrackedFiles: 0,
     unpushedCommits: 0,
     lastFetchAt: null,

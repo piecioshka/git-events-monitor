@@ -51,6 +51,7 @@ function repo(
     },
     isPrivate: false,
     webUrl: "https://github.com/acme/example",
+    sshKey: "~/.ssh/id_ed25519",
     untrackedFiles: 0,
     unpushedCommits: 0,
     lastFetchAt: now - 300,

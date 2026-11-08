@@ -74,6 +74,8 @@ export interface RepoStatus {
   isPrivate: boolean;
   /** Web page of the repository, known only for GitHub. */
   webUrl: string | null;
+  /** The key ssh offers first for this remote; null when it does not use SSH. */
+  sshKey: string | null;
   untrackedFiles: number;
   unpushedCommits: number;
   lastFetchAt: number | null;

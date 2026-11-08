@@ -162,6 +162,9 @@ function details(repo: RepoStatus): HTMLElement {
   if (repo.remoteUrl !== null) {
     detailRow(list, t("detailsRemote"), repo.remoteUrl);
   }
+  if (repo.sshKey !== null) {
+    detailRow(list, t("detailsSshKey"), repo.sshKey);
+  }
   if (repo.error !== null) {
     detailRow(list, t("detailsError"), repo.error.message, "is-error is-pre");
   }

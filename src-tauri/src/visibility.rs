@@ -195,6 +195,7 @@ mod tests {
                     events: Vec::new(),
                     is_private: false,
                     web_url: None,
+                    ssh_key: None,
                 }
             })
             .collect();

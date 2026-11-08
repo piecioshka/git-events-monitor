@@ -5,7 +5,7 @@ use crate::model::{
     AccessError, AccessErrorKind, CommitInfo, LocalHead, PersistedState, RefMap, RepoStatus,
     Settings, Snapshot,
 };
-use crate::ssh::{remote_host, ssh_host_of};
+use crate::ssh::{first_keys, remote_host, ssh_host_of};
 use crate::visibility;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -254,6 +254,7 @@ impl Monitor {
             repos.push(self.apply(outcome, settings, state, notifier, now).await);
         }
         visibility::refresh(&mut repos, state, now).await;
+        attach_ssh_keys(&mut repos).await;
         state.last_check_at = Some(now);
         Snapshot {
             repos,
@@ -323,7 +324,20 @@ impl Monitor {
             events,
             is_private: false,
             web_url,
+            ssh_key: None,
         }
+    }
+}
+
+async fn attach_ssh_keys(repos: &mut [RepoStatus]) {
+    let remotes: Vec<(String, Option<String>)> = repos
+        .iter()
+        .map(|repo| (repo.name.clone(), repo.remote_url.clone()))
+        .collect();
+    let keys = first_keys(&remotes).await;
+    for repo in repos {
+        let host = repo.remote_url.as_deref().and_then(ssh_host_of);
+        repo.ssh_key = host.and_then(|host| keys.get(&host).cloned());
     }
 }
 

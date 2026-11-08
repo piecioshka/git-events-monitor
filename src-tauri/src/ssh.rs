@@ -299,6 +299,43 @@ async fn public_key_fingerprint(private_key: &std::path::Path) -> Option<String>
     out.stdout.split_whitespace().nth(1).map(str::to_string)
 }
 
+/// The key ssh offers first for a host, which is the one a host like GitHub
+/// logs in with when it knows that key. Same order as in `agent_keys_may_win`:
+/// agent keys matching an identity file, other agent keys, remaining files.
+pub fn first_offered_key(host: &SshHost, agent_keys: &[AgentKey]) -> Option<String> {
+    let in_agent = host.identity_files.iter().find(|file| file.in_agent);
+    let other_agent_key = agent_keys.first().filter(|_| !host.identities_only);
+    let on_disk = host.identity_files.iter().find(|file| file.exists);
+    in_agent
+        .map(|file| file.path.clone())
+        .or_else(|| {
+            other_agent_key.map(|key| {
+                if key.comment.is_empty() {
+                    key.fingerprint.clone()
+                } else {
+                    key.comment.clone()
+                }
+            })
+        })
+        .or_else(|| on_disk.map(|file| file.path.clone()))
+}
+
+/// SSH host -> key from `first_offered_key`, for the given repositories.
+pub async fn first_keys(repos: &[(String, Option<String>)]) -> HashMap<String, String> {
+    if group_by_host(repos).is_empty() {
+        return HashMap::new();
+    }
+    let report = build_report(repos).await;
+    report
+        .hosts
+        .iter()
+        .filter_map(|host| {
+            let key = first_offered_key(host, &report.agent_keys)?;
+            Some((host.alias.clone(), key))
+        })
+        .collect()
+}
+
 /// Builds the report for the given repositories (name, remote URL).
 pub async fn build_report(repos: &[(String, Option<String>)]) -> SshReport {
     let agent = run("ssh-add", &["-l"]).await;
@@ -376,6 +413,77 @@ pub async fn build_report(repos: &[(String, Option<String>)]) -> SshReport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn offered_file(path: &str, exists: bool, in_agent: bool) -> IdentityFile {
+        IdentityFile {
+            path: path.into(),
+            exists,
+            fingerprint: None,
+            in_agent,
+            is_default: false,
+        }
+    }
+
+    fn ssh_host(identities_only: bool, identity_files: Vec<IdentityFile>) -> SshHost {
+        SshHost {
+            alias: "h".into(),
+            hostname: "h".into(),
+            user: None,
+            identities_only,
+            identity_agent: None,
+            identity_files,
+            agent_keys_may_win: false,
+            repos: Vec::new(),
+        }
+    }
+
+    fn offered_agent_key(comment: &str) -> AgentKey {
+        AgentKey {
+            bits: None,
+            fingerprint: "SHA256:abc".into(),
+            comment: comment.into(),
+            key_type: "ED25519".into(),
+        }
+    }
+
+    #[test]
+    fn first_offered_key_prefers_an_identity_file_in_the_agent() {
+        let host = ssh_host(
+            false,
+            vec![
+                offered_file("~/a", true, false),
+                offered_file("~/b", true, true),
+            ],
+        );
+        assert_eq!(
+            first_offered_key(&host, &[offered_agent_key("other")]).as_deref(),
+            Some("~/b")
+        );
+    }
+
+    #[test]
+    fn first_offered_key_then_takes_another_agent_key_unless_identities_only() {
+        let files = vec![offered_file("~/a", true, false)];
+        let keys = [offered_agent_key("laptop")];
+        assert_eq!(
+            first_offered_key(&ssh_host(false, files.clone()), &keys).as_deref(),
+            Some("laptop")
+        );
+        assert_eq!(
+            first_offered_key(&ssh_host(true, files), &keys).as_deref(),
+            Some("~/a")
+        );
+        assert_eq!(
+            first_offered_key(&ssh_host(false, Vec::new()), &[offered_agent_key("")]).as_deref(),
+            Some("SHA256:abc")
+        );
+    }
+
+    #[test]
+    fn first_offered_key_is_unknown_without_any_key() {
+        let host = ssh_host(false, vec![offered_file("~/missing", false, false)]);
+        assert_eq!(first_offered_key(&host, &[]), None);
+    }
 
     #[test]
     fn ssh_host_of_handles_ssh_scheme() {
