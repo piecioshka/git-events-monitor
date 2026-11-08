@@ -43,7 +43,7 @@ function snapshot(overrides: Partial<Snapshot>): Snapshot {
 }
 
 describe("sortRepos", () => {
-  it("puts errors first, then newest remote commit, then name", () => {
+  it("defaults to newest remote commit, then name", () => {
     const sorted = sortRepos([
       repo({ name: "old", latestRemote: commitAt(10) }),
       repo({ name: "none", hasRemote: false }),
@@ -55,10 +55,10 @@ describe("sortRepos", () => {
       repo({ name: "also-none", hasRemote: false }),
     ]);
     expect(sorted.map((r) => r.name)).toEqual([
-      "broken",
       "new",
       "old",
       "also-none",
+      "broken",
       "none",
     ]);
   });
@@ -159,14 +159,6 @@ describe("sortRepos modes", () => {
   const names = (mode: RepoSort): string[] =>
     sortRepos([stale, empty, fresh, broken], mode).map((r) => r.name);
 
-  it("keeps errors first in status mode, which is the default", () => {
-    expect(names("status")).toEqual(["broken", "fresh", "Stale", "empty"]);
-    expect(sortRepos([stale, broken]).map((r) => r.name)).toEqual([
-      "broken",
-      "Stale",
-    ]);
-  });
-
   it("orders by newest remote commit, ignoring errors", () => {
     expect(names("recent")).toEqual(["fresh", "Stale", "broken", "empty"]);
   });
@@ -179,9 +171,10 @@ describe("sortRepos modes", () => {
     expect(names("behind")).toEqual(["Stale", "broken", "empty", "fresh"]);
   });
 
-  it("falls back to status for an unknown stored value", () => {
-    expect(parseRepoSort("recent")).toBe("recent");
-    expect(parseRepoSort("bogus")).toBe("status");
-    expect(parseRepoSort(null)).toBe("status");
+  it("falls back to newest commit for an unknown stored value", () => {
+    expect(parseRepoSort("name")).toBe("name");
+    expect(parseRepoSort("status")).toBe("recent");
+    expect(parseRepoSort("bogus")).toBe("recent");
+    expect(parseRepoSort(null)).toBe("recent");
   });
 });

@@ -57,7 +57,6 @@ let viewMode: RepoViewMode = loadViewMode();
 let repoSort: RepoSort = loadRepoSort();
 
 const sortLabels: Record<RepoSort, MessageKey> = {
-  status: "sortStatus",
   recent: "sortRecent",
   name: "sortName",
   behind: "sortBehind",

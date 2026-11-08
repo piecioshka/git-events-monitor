@@ -11,12 +11,12 @@ export function repoStatusKind(repo: RepoStatus): RepoStatusKind {
   return repo.hasRemote ? "ok" : "noRemote";
 }
 
-export const REPO_SORTS = ["status", "recent", "name", "behind"] as const;
+export const REPO_SORTS = ["recent", "name", "behind"] as const;
 
 export type RepoSort = (typeof REPO_SORTS)[number];
 
 export function parseRepoSort(value: string | null): RepoSort {
-  return REPO_SORTS.find((mode) => mode === value) ?? "status";
+  return REPO_SORTS.find((mode) => mode === value) ?? "recent";
 }
 
 function byName(a: RepoStatus, b: RepoStatus): number {
@@ -31,9 +31,6 @@ function byNewestCommit(a: RepoStatus, b: RepoStatus): number {
 }
 
 const comparators: Record<RepoSort, RepoCompare> = {
-  /** Errors first, then by newest remote commit, then by name. */
-  status: (a, b) =>
-    Number(b.error !== null) - Number(a.error !== null) || byNewestCommit(a, b),
   recent: byNewestCommit,
   name: byName,
   behind: (a, b) =>
@@ -46,7 +43,7 @@ export function repoComparator(mode: RepoSort): RepoCompare {
 
 export function sortRepos(
   repos: readonly RepoStatus[],
-  mode: RepoSort = "status",
+  mode: RepoSort = "recent",
 ): RepoStatus[] {
   return [...repos].sort(comparators[mode]);
 }

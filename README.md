@@ -26,7 +26,7 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
 - 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped by day, color-coded, filterable by event type)_
-- 🌳 List or folder tree, sorted your way _(problems first, newest commit, name, or most commits to pull)_
+- 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 
