@@ -316,6 +316,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn failing_ref_read_keeps_persisted_state_and_stays_silent() {
+        let f = Fixture::new();
+        let ws = workspace_with(&f);
+        let rec = Recorder::default();
+        let mut state = PersistedState::default();
+        let s = settings_for(ws.path());
+        let m = Monitor::new();
+        m.run_cycle(&s, &mut state, &rec, T).await;
+        let before = state.clone();
+        git(
+            &ws.path().join("repo"),
+            &["remote", "set-url", "origin", "/nonexistent/repo.git"],
+        );
+        let snap = m.run_cycle(&s, &mut state, &rec, T).await;
+        assert!(snap.repos[0].error.is_some());
+        assert!(rec.0.lock().unwrap().is_empty());
+        let key = &snap.repos[0].path;
+        assert_eq!(state.repos[key].refs, before.repos[key].refs);
+        assert_eq!(state.repos[key].events, before.repos[key].events);
+    }
+
+    #[tokio::test]
     async fn removed_repo_is_dropped_from_state() {
         let f = Fixture::new();
         let ws = workspace_with(&f);

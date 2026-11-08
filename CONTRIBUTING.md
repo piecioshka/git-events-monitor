@@ -42,7 +42,7 @@ Frontend (`src/`, vanilla TypeScript):
 
 ## How checking works
 
-For each repository with a remote the app runs `git fetch --all --prune`. This updates the remote-tracking refs inside `.git` only; the working tree, index and local branches are never changed. Tags are not fetched: they are read with `git ls-remote --tags --refs <remote>` and kept in memory as `refs/remote-tags/<remote>/<tag>`, so nothing is written for them at all. The first cycle only records a baseline, later cycles report differences.
+For each repository with a remote the app runs `git fetch --all --prune --no-tags`. This updates the remote-tracking refs inside `.git` only; the working tree, index and local branches are never changed. Tags are never fetched (`--no-tags` overrides auto-follow and any `remote.<name>.tagOpt`): they are read with `git ls-remote --tags --refs <remote>` and kept in memory as `refs/remote-tags/<remote>/<tag>`, so nothing is written for them at all. The first cycle only records a baseline, later cycles report differences.
 
 ## Dev mock
 

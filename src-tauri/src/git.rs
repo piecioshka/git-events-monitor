@@ -21,8 +21,9 @@ pub async fn run_git(repo: &Path, args: &[&str], timeout: Duration) -> GitOutput
         .env("GIT_TERMINAL_PROMPT", "0")
         .env(
             "GIT_SSH_COMMAND",
-            "ssh -o BatchMode=yes -o ConnectTimeout=10",
+            "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=2",
         )
+        .env("GCM_INTERACTIVE", "never")
         .env("LC_ALL", "C")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -62,20 +63,22 @@ async fn query(repo: &Path, args: &[&str]) -> Option<String> {
 }
 
 /// Snapshot of remote-tracking branches (symbolic `*/HEAD` refs skipped).
-pub async fn snapshot_refs(repo: &Path) -> RefMap {
+pub async fn snapshot_refs(repo: &Path) -> Result<RefMap, AccessError> {
     let mut map = RefMap::new();
-    let Some(out) = query(
+    let out = run_git(
         repo,
         &[
             "for-each-ref",
             "--format=%(refname)%09%(objectname)",
             "refs/remotes",
         ],
+        QUERY_TIMEOUT,
     )
-    .await
-    else {
-        return map;
-    };
+    .await;
+    if !out.ok {
+        return Err(classify(&out.stderr, out.timed_out));
+    }
+    let out = out.stdout;
     for line in out.lines() {
         let Some((name, sha)) = line.split_once('\t') else {
             continue;
@@ -85,11 +88,11 @@ pub async fn snapshot_refs(repo: &Path) -> RefMap {
         }
         map.insert(name.to_string(), sha.to_string());
     }
-    map
+    Ok(map)
 }
 
 pub async fn fetch(repo: &Path, timeout: Duration) -> Result<(), AccessError> {
-    let out = run_git(repo, &["fetch", "--all", "--prune"], timeout).await;
+    let out = run_git(repo, &["fetch", "--all", "--prune", "--no-tags"], timeout).await;
     if out.ok {
         Ok(())
     } else {
@@ -101,10 +104,16 @@ pub async fn fetch(repo: &Path, timeout: Duration) -> Result<(), AccessError> {
 /// `refs/remote-tags/<remote>/<tag>` -> sha.
 pub async fn remote_tags(repo: &Path, timeout: Duration) -> Result<RefMap, AccessError> {
     let mut map = RefMap::new();
-    let Some(remotes) = query(repo, &["remote"]).await else {
-        return Ok(map);
-    };
-    for remote in remotes.lines().map(str::trim).filter(|l| !l.is_empty()) {
+    let listed = run_git(repo, &["remote"], QUERY_TIMEOUT).await;
+    if !listed.ok {
+        return Err(classify(&listed.stderr, listed.timed_out));
+    }
+    for remote in listed
+        .stdout
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+    {
         let out = run_git(repo, &["ls-remote", "--tags", "--refs", remote], timeout).await;
         if !out.ok {
             return Err(classify(&out.stderr, out.timed_out));
@@ -123,7 +132,7 @@ pub async fn remote_tags(repo: &Path, timeout: Duration) -> Result<RefMap, Acces
 
 /// Remote-tracking branches plus remote tags.
 pub async fn current_refs(repo: &Path, timeout: Duration) -> Result<RefMap, AccessError> {
-    let mut refs = snapshot_refs(repo).await;
+    let mut refs = snapshot_refs(repo).await?;
     refs.extend(remote_tags(repo, timeout).await?);
     Ok(refs)
 }
@@ -324,7 +333,7 @@ mod tests {
     #[tokio::test]
     async fn snapshot_skips_origin_head() {
         let f = Fixture::new();
-        let refs = snapshot_refs(&f.clone).await;
+        let refs = snapshot_refs(&f.clone).await.unwrap();
         assert!(refs.contains_key("refs/remotes/origin/main"));
         assert!(!refs.keys().any(|k| k.ends_with("/HEAD")));
     }
@@ -332,24 +341,24 @@ mod tests {
     #[tokio::test]
     async fn fetch_picks_up_new_commit() {
         let f = Fixture::new();
-        let before = snapshot_refs(&f.clone).await;
+        let before = snapshot_refs(&f.clone).await.unwrap();
         let other = f.second_clone("other");
         commit_file(&other, "b.txt", "two", "second");
         git(&other, &["push", "-q", "origin", "main"]);
         fetch(&f.clone, T).await.unwrap();
-        let after = snapshot_refs(&f.clone).await;
+        let after = snapshot_refs(&f.clone).await.unwrap();
         assert_ne!(before, after);
     }
 
     #[tokio::test]
-    async fn fetch_from_missing_local_path_is_ssh_key_kind() {
+    async fn fetch_from_missing_local_path_is_other_kind() {
         let f = Fixture::new();
         git(
             &f.clone,
             &["remote", "set-url", "origin", "/nonexistent/repo.git"],
         );
         let err = fetch(&f.clone, T).await.unwrap_err();
-        assert_eq!(err.kind, AccessErrorKind::SshKey);
+        assert_eq!(err.kind, AccessErrorKind::Other);
     }
 
     #[tokio::test]
@@ -365,6 +374,29 @@ mod tests {
         assert!(refs.contains_key("refs/remotes/origin/main"));
         assert!(!refs.keys().any(|k| k.contains("local-only")));
         assert!(!refs.keys().any(|k| k.starts_with("refs/tags/")));
+    }
+
+    #[tokio::test]
+    async fn fetch_never_writes_local_tags() {
+        let f = Fixture::new();
+        let tags_before = git(&f.clone, &["for-each-ref", "refs/tags"]);
+        let other = f.second_clone("other");
+        commit_file(&other, "t.txt", "t", "tagged");
+        git(&other, &["tag", "v9"]);
+        git(&other, &["push", "-q", "origin", "main", "v9"]);
+        fetch(&f.clone, T).await.unwrap();
+        assert_eq!(git(&f.clone, &["for-each-ref", "refs/tags"]), tags_before);
+        git(&f.clone, &["config", "remote.origin.tagOpt", "--tags"]);
+        fetch(&f.clone, T).await.unwrap();
+        assert_eq!(git(&f.clone, &["for-each-ref", "refs/tags"]), tags_before);
+    }
+
+    #[tokio::test]
+    async fn ref_reads_fail_outside_a_repository() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        assert!(snapshot_refs(tmp.path()).await.is_err());
+        assert!(remote_tags(tmp.path(), T).await.is_err());
+        assert!(current_refs(tmp.path(), T).await.is_err());
     }
 
     #[tokio::test]
@@ -416,7 +448,7 @@ mod tests {
         git(tmp.path(), &["init", "-q"]);
         assert!(local_head(tmp.path()).await.is_none());
         assert!(remote_url(tmp.path()).await.is_none());
-        assert!(snapshot_refs(tmp.path()).await.is_empty());
+        assert!(snapshot_refs(tmp.path()).await.unwrap().is_empty());
         assert!(latest_remote_commit(tmp.path()).await.is_none());
     }
 
