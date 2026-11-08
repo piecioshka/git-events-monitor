@@ -9,6 +9,7 @@ import {
 } from "../events-model";
 import { describeEvent, formatDateTime } from "../format";
 import { t, type MessageKey } from "../i18n";
+import { icon } from "../icons";
 import { viewHeader } from "./header";
 import { loadHiddenKinds, saveHiddenKinds } from "../list-prefs";
 
@@ -24,6 +25,7 @@ const kindLabels: Record<EventKind, MessageKey> = {
 
 // Survives re-renders: the view is rebuilt after every check.
 const hiddenKinds = loadHiddenKinds();
+const collapsedDays = new Set<string>();
 
 function feedItem({ repo, event }: FeedItem): HTMLElement {
   const item = el("li", `feed-item event-${event.kind}`);
@@ -44,6 +46,36 @@ function emptyBody(message: string): HTMLElement {
   return body;
 }
 
+function daySection(day: string, items: readonly FeedItem[]): HTMLElement {
+  const section = el("section", "feed-day");
+  const list = el("ul", "feed-list");
+  list.append(...items.map(feedItem));
+
+  const toggle = el("button", "feed-day-title");
+  toggle.type = "button";
+  toggle.append(
+    icon("chevronRight"),
+    el("span", "feed-day-date", day),
+    el("span", "feed-day-count", String(items.length)),
+  );
+  const sync = (): void => {
+    const isOpen = !collapsedDays.has(day);
+    section.classList.toggle("is-open", isOpen);
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    list.hidden = !isOpen;
+  };
+  toggle.addEventListener("click", () => {
+    toggleMember(collapsedDays, day);
+    sync();
+  });
+  sync();
+
+  const heading = el("h3", "feed-day-heading");
+  heading.append(toggle);
+  section.append(heading, list);
+  return section;
+}
+
 function feedBody(items: readonly FeedItem[]): HTMLElement {
   if (items.length === 0) {
     return emptyBody(t("eventsEmpty"));
@@ -53,13 +85,9 @@ function feedBody(items: readonly FeedItem[]): HTMLElement {
     return emptyBody(t("eventsNoMatches"));
   }
   const body = el("div", "list-body feed-body");
-  for (const { day, items: dayItems } of days) {
-    const section = el("section", "feed-day");
-    const list = el("ul", "feed-list");
-    list.append(...dayItems.map(feedItem));
-    section.append(el("h3", "feed-day-title", day), list);
-    body.append(section);
-  }
+  body.append(
+    ...days.map(({ day, items: dayItems }) => daySection(day, dayItems)),
+  );
   return body;
 }
 
