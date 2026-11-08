@@ -162,11 +162,6 @@ function details(repo: RepoStatus): HTMLElement {
   if (repo.remoteUrl !== null) {
     detailRow(list, t("detailsRemote"), repo.remoteUrl);
   }
-  detailRow(
-    list,
-    t("detailsLastFetch"),
-    repo.lastFetchAt === null ? t("never") : formatDateTime(repo.lastFetchAt),
-  );
   if (repo.error !== null) {
     detailRow(list, t("detailsError"), repo.error.message, "is-error is-pre");
   }
