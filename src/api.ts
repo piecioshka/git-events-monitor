@@ -145,6 +145,8 @@ export interface Backend {
   openGithubPage(url: string): Promise<void>;
   /** Fast-forward only; rejects with what git printed. */
   pullRepo(path: string): Promise<void>;
+  /** Never forces; rejects with what git printed. */
+  pushRepo(path: string): Promise<void>;
   getSshReport(): Promise<SshReport>;
   getAppInfo(): Promise<AppInfo>;
   /** Removes the app and its data, then quits. */
@@ -171,6 +173,7 @@ const tauriBackend: Backend = {
   previewSound: (kind) => invoke<void>("preview_sound", { kind }),
   openGithubPage: (url) => invoke<void>("open_github_page", { url }),
   pullRepo: (path) => invoke<void>("pull_repo", { path }),
+  pushRepo: (path) => invoke<void>("push_repo", { path }),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
   uninstallApp: () => invoke<void>("uninstall_app"),

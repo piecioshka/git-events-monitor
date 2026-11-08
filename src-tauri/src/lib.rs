@@ -374,18 +374,48 @@ async fn pull_repo(app: AppHandle, path: String) -> Result<(), String> {
     // Held by a running check too, so a fetch and a pull never race for the same refs.
     let _cycle = ctx.state.lock().await;
     let result = git::pull(std::path::Path::new(&path)).await;
-    if let Some(mut status) = repo_status(&ctx, &path) {
-        monitor::refresh_local(&mut status).await;
-        let snapshot = {
-            let mut snapshot = lock(&ctx.snapshot);
-            if let Some(slot) = snapshot.repos.iter_mut().find(|r| r.path == path) {
-                *slot = status;
-            }
-            snapshot.clone()
-        };
-        let _ = app.emit(SNAPSHOT_EVENT, &snapshot);
-    }
+    publish_local_state(&app, &path).await;
     result
+}
+
+/// Pushes one repository from the snapshot, then publishes its new state.
+/// Does not hold the state lock: a pre-push hook can take minutes.
+#[tauri::command]
+async fn push_repo(app: AppHandle, path: String) -> Result<(), String> {
+    let ctx = app.state::<AppCtx>();
+    let upstream = repo_status(&ctx, &path)
+        .ok_or("unknown repository")?
+        .local_head
+        .and_then(|head| head.upstream);
+    let repo = std::path::Path::new(&path);
+    let result = git::push(repo).await;
+    if let (Ok(()), Some(upstream)) = (&result, upstream) {
+        // The next check must not report the user's own push as a remote change.
+        if let Some(sha) = git::remote_branch_sha(repo, &upstream).await {
+            if let Some(entry) = ctx.state.lock().await.repos.get_mut(&path) {
+                entry.refs.insert(format!("refs/remotes/{upstream}"), sha);
+            }
+        }
+    }
+    publish_local_state(&app, &path).await;
+    result
+}
+
+/// Re-reads the local state of one repository and sends the new snapshot.
+async fn publish_local_state(app: &AppHandle, path: &str) {
+    let ctx = app.state::<AppCtx>();
+    let Some(mut status) = repo_status(&ctx, path) else {
+        return;
+    };
+    monitor::refresh_local(&mut status).await;
+    let snapshot = {
+        let mut snapshot = lock(&ctx.snapshot);
+        if let Some(slot) = snapshot.repos.iter_mut().find(|r| r.path == path) {
+            *slot = status;
+        }
+        snapshot.clone()
+    };
+    let _ = app.emit(SNAPSHOT_EVENT, &snapshot);
 }
 
 /// Removes the app and all its data, then quits. Refused in a development
@@ -505,6 +535,7 @@ pub fn run() {
             get_ssh_report,
             get_app_info,
             pull_repo,
+            push_repo,
             open_github_page,
             preview_sound,
             uninstall_app,

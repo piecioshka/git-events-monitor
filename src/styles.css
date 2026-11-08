@@ -363,7 +363,7 @@ button {
   background: var(--error-bg);
 }
 
-.repo-pull {
+.repo-action {
   gap: 4px;
   height: 16px;
   color: var(--text);
@@ -372,17 +372,17 @@ button {
   font-size: 11px;
 }
 
-.repo-pull .icon {
+.repo-action .icon {
   width: 12px;
   height: 12px;
 }
 
-.repo-pull .spinner {
+.repo-action .spinner {
   width: 10px;
   height: 10px;
 }
 
-.repo-pull-error {
+.repo-action-error {
   margin: 0;
   padding: 0 var(--gutter) 8px;
   color: var(--error-text);

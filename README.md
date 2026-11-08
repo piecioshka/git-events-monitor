@@ -20,7 +20,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🔔 Native macOS notification when a remote moves _(new commits, force push, new or deleted branch, new, moved or deleted tag; one notification per repository; on GitHub a click opens the commit, tag or branch)_
 - 📂 Finds every repository in the folders you pick, however deep _(skips `node_modules` and `tmp`, add as many workspaces as you like)_
 - 🛡️ Background checks only fetch _(your files and local branches change only when you press Pull, and local tags never do)_
-- ⬇️ One-click pull per repository _(fast-forward only, shown when the repository is behind)_
+- ⬇️ One-click pull and push per repository _(pull is fast-forward only, push never forces; shown only when they can work)_
 - 🔌 Tells you why a repository is unreachable _(VPN not connected vs. missing SSH key, shown in red without notification spam)_
 - 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, with the key shown next to each repository; read-only)_
 - 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits, untracked files and a label on private GitHub repositories)_

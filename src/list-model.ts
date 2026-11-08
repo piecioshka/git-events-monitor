@@ -40,6 +40,19 @@ export function canPull(repo: RepoStatus): boolean {
   );
 }
 
+/** A plain push works: ahead of the upstream and nothing to fetch first. */
+export function canPush(repo: RepoStatus): boolean {
+  const head = repo.localHead;
+  return (
+    repo.error === null &&
+    head !== null &&
+    !head.detached &&
+    head.upstream !== null &&
+    head.ahead > 0 &&
+    head.behind === 0
+  );
+}
+
 export const REPO_SORTS = ["recent", "name", "behind"] as const;
 
 export type RepoSort = (typeof REPO_SORTS)[number];

@@ -190,7 +190,10 @@ function render(app: App): void {
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
-      pull: (path) => app.backend.pullRepo(path),
+      runGitAction: (action, path) =>
+        action === "pull"
+          ? app.backend.pullRepo(path)
+          : app.backend.pushRepo(path),
     });
     view = app.listView.element;
   }

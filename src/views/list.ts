@@ -21,6 +21,7 @@ import { icon, type IconName } from "../icons";
 import { eventText } from "./event-text";
 import {
   canPull,
+  canPush,
   hasProblem,
   isOutOfSync,
   listState,
@@ -42,9 +43,11 @@ import { buildTree, type FolderNode, type TreeNode } from "../tree-model";
 
 const MAX_DETAIL_EVENTS = 10;
 
+export type GitAction = "pull" | "push";
+
 export interface ListViewHandlers {
   addWorkspace(): void;
-  pull(path: string): Promise<void>;
+  runGitAction(action: GitAction, path: string): Promise<void>;
 }
 
 export interface ListView {
@@ -90,9 +93,30 @@ const statusFilters: ReadonlyArray<{
   },
 ];
 
-// Survive re-renders: a new snapshot rebuilds the list while a pull is running.
-const pulling = new Set<string>();
-const pullErrors = new Map<string, string>();
+const GIT_ACTIONS = ["pull", "push"] as const;
+
+// Survive re-renders: a new snapshot rebuilds the list while an action is running.
+const runningActions = new Map<string, GitAction>();
+const actionErrors = new Map<string, string>();
+
+const actionLabels: Record<
+  GitAction,
+  { idle: MessageKey; busy: MessageKey; title: MessageKey; icon: IconName }
+> = {
+  pull: { idle: "pull", busy: "pulling", title: "pullTitle", icon: "pull" },
+  push: { idle: "push", busy: "pushing", title: "pushTitle", icon: "push" },
+};
+
+function availableAction(repo: RepoStatus): GitAction | null {
+  const running = runningActions.get(repo.path);
+  if (running !== undefined) {
+    return running;
+  }
+  if (canPull(repo)) {
+    return "pull";
+  }
+  return canPush(repo) ? "push" : null;
+}
 
 const sortLabels: Record<RepoSort, MessageKey> = {
   recent: "sortRecent",
@@ -158,8 +182,9 @@ function localLine(repo: RepoStatus): HTMLElement {
     sync.classList.add("is-behind");
   }
   text.append(sync);
-  if (canPull(repo) || pulling.has(repo.path)) {
-    text.append(" ", pullButton(repo));
+  const action = availableAction(repo);
+  if (action !== null) {
+    text.append(" ", actionButton(repo, action));
   }
   const changes = formatLocalChanges(repo);
   if (changes.length > 0) {
@@ -216,16 +241,21 @@ function details(repo: RepoStatus): HTMLElement {
   return box;
 }
 
-function pullButton(repo: RepoStatus): HTMLElement {
-  const isPulling = pulling.has(repo.path);
-  const button = el("button", "button repo-pull");
+function actionButton(repo: RepoStatus, action: GitAction): HTMLElement {
+  const isRunning = runningActions.has(repo.path);
+  const labels = actionLabels[action];
+  const button = el("button", "button repo-action");
   button.type = "button";
   button.dataset.path = repo.path;
-  button.disabled = isPulling;
-  button.title = t("pullTitle");
+  button.dataset.action = action;
+  button.disabled = isRunning;
+  button.title = t(labels.title, {
+    branch: repo.localHead?.branch ?? "",
+    upstream: repo.localHead?.upstream ?? "",
+  });
   button.append(
-    isPulling ? spinner() : icon("pull"),
-    t(isPulling ? "pulling" : "pull"),
+    isRunning ? spinner() : icon(labels.icon),
+    t(isRunning ? labels.busy : labels.idle),
   );
   return button;
 }
@@ -236,7 +266,7 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   const item = el("li", `repo status-${status}`);
   item.classList.toggle("is-open", isOpen);
 
-  // A div, because the Pull button cannot be nested in a button. The chevron
+  // A div, because the Pull and Push buttons cannot be nested in a button. The chevron
   // is the real control for the keyboard; the whole row also reacts to the mouse.
   const row = el("div", "repo-row");
   const toggle = iconButton("repo-toggle", repo.name, icon("chevronRight"));
@@ -254,7 +284,7 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   row.append(head, remoteLine(repo), localLine(repo));
   row.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(".repo-pull, .external-link")) {
+    if (target?.closest(".repo-action, .external-link")) {
       return;
     }
     toggleMember(expanded, repo.path);
@@ -262,9 +292,9 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   });
 
   item.append(row);
-  const pullError = pullErrors.get(repo.path);
-  if (pullError !== undefined) {
-    item.append(el("p", "repo-pull-error", pullError));
+  const actionError = actionErrors.get(repo.path);
+  if (actionError !== undefined) {
+    item.append(el("p", "repo-action-error", actionError));
   }
   if (isOpen) {
     item.append(details(repo));
@@ -476,24 +506,26 @@ export function createListView(
     renderBody();
     body.scrollTop = 0;
   };
-  const pull = async (path: string): Promise<void> => {
-    pulling.add(path);
-    pullErrors.delete(path);
+  const run = async (action: GitAction, path: string): Promise<void> => {
+    runningActions.set(path, action);
+    actionErrors.delete(path);
     renderBody();
     try {
-      await handlers.pull(path);
+      await handlers.runGitAction(action, path);
     } catch (error) {
-      pullErrors.set(path, String(error));
+      actionErrors.set(path, String(error));
     }
-    pulling.delete(path);
+    runningActions.delete(path);
     renderBody();
   };
   // One listener for all rows; they are rebuilt with every snapshot.
   body.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const path = target?.closest<HTMLButtonElement>(".repo-pull")?.dataset.path;
-    if (path !== undefined) {
-      void pull(path);
+    const button = target?.closest<HTMLButtonElement>(".repo-action");
+    const action = GIT_ACTIONS.find((a) => a === button?.dataset.action);
+    const path = button?.dataset.path;
+    if (action !== undefined && path !== undefined) {
+      void run(action, path);
     }
   });
 

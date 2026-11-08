@@ -3,6 +3,7 @@ import {
   listState,
   matchesFilter,
   canPull,
+  canPush,
   hasProblem,
   isOutOfSync,
   parseRepoSort,
@@ -261,5 +262,33 @@ describe("isOutOfSync", () => {
   it("has nothing to compare without a remote", () => {
     const local = { hasRemote: false, untrackedFiles: 3 };
     expect(isOutOfSync(repo({ name: "a", ...local }))).toBe(false);
+  });
+});
+
+describe("canPush", () => {
+  const head = {
+    branch: "main",
+    detached: false,
+    upstream: "origin/main",
+    ahead: 2,
+    behind: 0,
+  };
+
+  it("allows a repository with commits to send", () => {
+    expect(canPush(repo({ name: "a", localHead: head }))).toBe(true);
+  });
+
+  it.each([
+    ["nothing to send", { ...head, ahead: 0 }],
+    ["diverged history", { ...head, behind: 1 }],
+    ["detached HEAD", { ...head, detached: true }],
+    ["no upstream", { ...head, upstream: null }],
+  ])("refuses %s", (_name, localHead) => {
+    expect(canPush(repo({ name: "a", localHead }))).toBe(false);
+  });
+
+  it("refuses a repository with an access error", () => {
+    const error: AccessError = { kind: "vpn", message: "", host: null };
+    expect(canPush(repo({ name: "a", localHead: head, error }))).toBe(false);
   });
 });

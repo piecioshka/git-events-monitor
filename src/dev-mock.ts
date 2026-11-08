@@ -143,7 +143,7 @@ const sampleRepos: RepoStatus[] = [
       detached: false,
       upstream: "origin/main",
       ahead: 1,
-      behind: 2,
+      behind: 0,
     },
     events: [
       event("newCommits", "origin/main", 2, 2),
@@ -371,6 +371,21 @@ export function createMockBackend(mode: string | null): Backend {
           checking: false,
         });
       }, 1500);
+    },
+    async pushRepo(path) {
+      await new Promise((resolve) => window.setTimeout(resolve, 800));
+      emit({
+        ...snapshot,
+        repos: snapshot.repos.map((repo) =>
+          repo.path === path && repo.localHead !== null
+            ? {
+                ...repo,
+                unpushedCommits: 0,
+                localHead: { ...repo.localHead, ahead: 0 },
+              }
+            : repo,
+        ),
+      });
     },
     async pullRepo(path) {
       await new Promise((resolve) => window.setTimeout(resolve, 800));

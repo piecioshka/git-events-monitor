@@ -299,6 +299,29 @@ pub async fn pull(repo: &Path) -> Result<(), String> {
     }
 }
 
+/// Long enough for a pre-push hook that runs the project's checks.
+const PUSH_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Pushes the current branch to its upstream, on request only. Never forces and
+/// never sends tags; a rejected push leaves everything as it was.
+pub async fn push(repo: &Path) -> Result<(), String> {
+    let out = run_git(repo, &["push", "--no-follow-tags"], PUSH_TIMEOUT).await;
+    if out.ok {
+        Ok(())
+    } else if out.timed_out {
+        Err("git push timed out".into())
+    } else {
+        Err(out.stderr.trim().to_string())
+    }
+}
+
+/// Sha of a remote-tracking branch such as `origin/main`.
+pub async fn remote_branch_sha(repo: &Path, upstream: &str) -> Option<String> {
+    let name = format!("refs/remotes/{upstream}");
+    let out = query(repo, &["rev-parse", "--verify", "-q", &name]).await?;
+    Some(out.trim().to_string())
+}
+
 /// Commits on any local branch that no remote-tracking branch contains.
 pub async fn unpushed_commits(repo: &Path) -> u32 {
     query(
@@ -582,6 +605,35 @@ mod tests {
         std::fs::write(f.clone.join("ignored.txt"), "x").unwrap();
         std::fs::write(f.clone.join("new file.txt"), "x").unwrap();
         assert_eq!(untracked_files(&f.clone).await, 2);
+    }
+
+    #[tokio::test]
+    async fn push_sends_the_branch_and_updates_its_remote_tracking_ref() {
+        let f = Fixture::new();
+        commit_file(&f.clone, "b.txt", "2", "local");
+        git(&f.clone, &["tag", "local-tag"]);
+        let head = git(&f.clone, &["rev-parse", "HEAD"]);
+
+        push(&f.clone).await.unwrap();
+        assert_eq!(git(&f.bare, &["rev-parse", "main"]), head);
+        assert_eq!(git(&f.bare, &["tag", "--list"]).trim(), "");
+        assert_eq!(
+            remote_branch_sha(&f.clone, "origin/main").await.as_deref(),
+            Some(head.trim())
+        );
+    }
+
+    #[tokio::test]
+    async fn push_is_refused_when_the_remote_has_other_commits() {
+        let f = Fixture::new();
+        let other = f.second_clone("other");
+        commit_file(&other, "b.txt", "2", "remote");
+        git(&other, &["push", "-q", "origin", "main"]);
+        commit_file(&f.clone, "c.txt", "3", "local");
+        let remote = git(&f.bare, &["rev-parse", "main"]);
+
+        assert!(push(&f.clone).await.is_err());
+        assert_eq!(git(&f.bare, &["rev-parse", "main"]), remote);
     }
 
     #[tokio::test]
