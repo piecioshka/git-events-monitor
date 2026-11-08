@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { RepoStatus } from "./api";
-import { buildTree, type FolderNode, type TreeNode } from "./tree-model";
+import {
+  buildTree,
+  folderIds,
+  type FolderNode,
+  type TreeNode,
+} from "./tree-model";
 
 function repo(
   workspace: string,
@@ -121,5 +126,21 @@ describe("buildTree", () => {
     ]);
     expect(folder(first[0]).id).toBe(folder(second[0]).id);
     expect(folder(folder(first[0]).children[0]).id).toBe("/w/work/a");
+  });
+});
+
+describe("folderIds", () => {
+  it("lists nested folders and skips repositories", () => {
+    const tree = buildTree([
+      repo("/w", "a/x/one"),
+      repo("/w", "a/y/two"),
+      repo("/w", "three"),
+      repo("/solo", "."),
+    ]);
+    expect(folderIds(tree)).toEqual(["/w", "/w/a", "/w/a/x", "/w/a/y"]);
+  });
+
+  it("is empty without folders", () => {
+    expect(folderIds([])).toEqual([]);
   });
 });

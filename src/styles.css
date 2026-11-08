@@ -545,6 +545,14 @@ button {
   border-color: var(--accent);
 }
 
+.collapse-all[hidden] {
+  display: none;
+}
+
+.collapse-all:disabled {
+  opacity: 0.4;
+}
+
 .list-toolbar-actions {
   display: flex;
   flex: none;

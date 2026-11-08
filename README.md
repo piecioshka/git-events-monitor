@@ -28,7 +28,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped into collapsible days, color-coded, filterable by event type)_
 - 🔗 Commits, tags, branches and repositories link to their pages on GitHub _(from the repository list, the event feed and the details)_
-- 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
+- 🌳 List or folder tree with collapse all, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter, problems-only and unsynced-only views, keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🔊 A different sound for each kind of event _(turn them all off or pick which ones you want, with a preview in Settings)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_

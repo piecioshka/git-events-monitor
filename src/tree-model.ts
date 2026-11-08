@@ -86,6 +86,13 @@ function toNode(draft: FolderDraft, compare: RepoCompare): FolderNode {
   };
 }
 
+/** Every folder of the tree, nested ones included. */
+export function folderIds(nodes: readonly TreeNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.kind === "folder" ? [node.id, ...folderIds(node.children)] : [],
+  );
+}
+
 function byName(a: RepoStatus, b: RepoStatus): number {
   return a.name.localeCompare(b.name);
 }

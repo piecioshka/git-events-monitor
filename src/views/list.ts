@@ -39,7 +39,12 @@ import {
   saveViewMode,
   type RepoViewMode,
 } from "../list-prefs";
-import { buildTree, type FolderNode, type TreeNode } from "../tree-model";
+import {
+  buildTree,
+  folderIds,
+  type FolderNode,
+  type TreeNode,
+} from "../tree-model";
 
 const MAX_DETAIL_EVENTS = 10;
 
@@ -416,9 +421,22 @@ export function createListView(
     return { filter, button, count };
   });
 
+  const collapseButton = iconButton("collapse-all", "", "");
+  let visibleFolderIds: string[] = [];
+  collapseButton.addEventListener("click", () => {
+    if (visibleFolderIds.every((id) => collapsedFolders.has(id))) {
+      collapsedFolders.clear();
+    } else {
+      visibleFolderIds.forEach((id) => collapsedFolders.add(id));
+    }
+    renderBody();
+    body.scrollTop = 0;
+  });
+
   const toolbarActions = el("div", "list-toolbar-actions");
   toolbarActions.append(
     ...filterButtons.map(({ button }) => button),
+    collapseButton,
     viewToggle,
   );
   toolbar.append(sortControl, toolbarActions);
@@ -461,6 +479,23 @@ export function createListView(
     toolbar.hidden = filterBox.hidden;
     listButton.setAttribute("aria-pressed", String(viewMode === "list"));
     treeButton.setAttribute("aria-pressed", String(viewMode === "tree"));
+    const filtering = filterText.trim() !== "" || applied !== undefined;
+    const tree =
+      viewMode === "tree" ? buildTree(visible, repoComparator(repoSort)) : [];
+    visibleFolderIds = folderIds(tree);
+    const allCollapsed =
+      visibleFolderIds.length > 0 &&
+      visibleFolderIds.every((id) => collapsedFolders.has(id));
+    const collapseLabel = t(
+      allCollapsed ? "expandAllFolders" : "collapseAllFolders",
+    );
+    collapseButton.replaceChildren(
+      icon(allCollapsed ? "expandAll" : "collapseAll"),
+    );
+    collapseButton.title = collapseLabel;
+    collapseButton.setAttribute("aria-label", collapseLabel);
+    collapseButton.hidden = viewMode !== "tree";
+    collapseButton.disabled = filtering || visibleFolderIds.length === 0;
     const scrollTop = body.scrollTop;
     body.replaceChildren();
     switch (state) {
@@ -485,12 +520,7 @@ export function createListView(
       case "list": {
         const list = el("ul", "repo-list");
         if (viewMode === "tree") {
-          const filtering = filterText.trim() !== "" || applied !== undefined;
-          list.append(
-            ...buildTree(visible, repoComparator(repoSort)).map((node) =>
-              treeItem(node, filtering),
-            ),
-          );
+          list.append(...tree.map((node) => treeItem(node, filtering)));
         } else {
           list.append(...visible.map((repo) => repoItem(repo)));
         }

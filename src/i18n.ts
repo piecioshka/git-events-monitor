@@ -12,6 +12,8 @@ const en = {
   filterLabel: "Filter repositories by name or path",
   privateRepo: "Private",
   sortLabel: "Sort",
+  collapseAllFolders: "Collapse all folders",
+  expandAllFolders: "Expand all folders",
   problemsFilter: "Problems",
   problemsFilterTitle: "Show only repositories with a problem",
   unsyncedFilter: "Unsynced",
