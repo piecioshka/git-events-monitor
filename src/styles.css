@@ -193,24 +193,6 @@ button {
   white-space: nowrap;
 }
 
-.topbar-status {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Narrow window: no room. Wide window: the room goes to the button labels. */
-@media (max-width: 500px), (min-width: 700px) {
-  .topbar-status-prefix {
-    display: none;
-  }
-}
-
 .topbar-label {
   display: none;
 }

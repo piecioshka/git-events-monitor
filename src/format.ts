@@ -26,23 +26,14 @@ export function formatBuild(info: AppInfo): string {
   return `${info.commit} (${formatDateTime(info.commitTimestamp)})`;
 }
 
-export interface LastCheckParts {
-  /** Empty while there is no date to introduce. */
-  prefix: string;
-  value: string;
-}
-
 /** A running check is shown by the spinning refresh icon, not by this text. */
-export function lastCheckParts(
+export function lastCheckText(
   snapshot: Pick<Snapshot, "checking" | "lastCheckAt">,
-): LastCheckParts {
+): string {
   if (snapshot.lastCheckAt === null) {
-    return { prefix: "", value: snapshot.checking ? "" : t("lastCheckNever") };
+    return snapshot.checking ? "" : t("lastCheckNever");
   }
-  return {
-    prefix: t("lastCheckPrefix"),
-    value: formatDateTime(snapshot.lastCheckAt),
-  };
+  return t("lastCheck", { date: formatDateTime(snapshot.lastCheckAt) });
 }
 
 export function formatAheadBehind(head: LocalHead): string {

@@ -7,7 +7,7 @@ import {
   formatBuild,
   formatDateTime,
   formatLocalChanges,
-  lastCheckParts,
+  lastCheckText,
 } from "./format";
 import type { AccessErrorKind, LocalHead, RepoEvent } from "./api";
 
@@ -148,31 +148,26 @@ describe("formatLocalChanges", () => {
   });
 });
 
-describe("lastCheckParts", () => {
-  it("separates the label from the date", () => {
-    expect(lastCheckParts({ checking: false, lastCheckAt: 0 })).toEqual({
-      prefix: "Last check:",
-      value: "1970-01-01 00:00",
-    });
+describe("lastCheckText", () => {
+  it("shows the date of the last check", () => {
+    expect(lastCheckText({ checking: false, lastCheckAt: 0 })).toBe(
+      "Last check: 1970-01-01 00:00",
+    );
   });
 
   it("keeps the previous date during a check", () => {
-    expect(lastCheckParts({ checking: true, lastCheckAt: 0 }).value).toBe(
-      "1970-01-01 00:00",
+    expect(lastCheckText({ checking: true, lastCheckAt: 0 })).toBe(
+      "Last check: 1970-01-01 00:00",
     );
   });
 
   it("is empty during the very first check", () => {
-    expect(lastCheckParts({ checking: true, lastCheckAt: null })).toEqual({
-      prefix: "",
-      value: "",
-    });
+    expect(lastCheckText({ checking: true, lastCheckAt: null })).toBe("");
   });
 
   it("says when nothing has been checked yet", () => {
-    expect(lastCheckParts({ checking: false, lastCheckAt: null })).toEqual({
-      prefix: "",
-      value: "Not checked yet",
-    });
+    expect(lastCheckText({ checking: false, lastCheckAt: null })).toBe(
+      "Not checked yet",
+    );
   });
 });

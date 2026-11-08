@@ -12,6 +12,7 @@ import {
   errorLabel,
   formatAheadBehind,
   formatLocalChanges,
+  lastCheckText,
   formatDateTime,
 } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -284,8 +285,9 @@ export function createListView(
   const view = el("main", "view list-view");
 
   const subheader = el("div", "subheader");
+  const status = el("span", "subheader-status");
   const count = el("span", "subheader-count");
-  subheader.append(count);
+  subheader.append(status, count);
 
   const filterBox = el("div", "filter");
   const filter = el("input", "filter-input");
@@ -337,6 +339,7 @@ export function createListView(
       visible.length,
     );
     subheader.hidden = current.snapshot.repos.length === 0;
+    status.textContent = lastCheckText(current.snapshot);
     count.textContent = repoCountText(current.snapshot.repos.length);
     filterBox.hidden =
       state === "noWorkspaces" || current.snapshot.repos.length === 0;

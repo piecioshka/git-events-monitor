@@ -3,7 +3,7 @@ const en = {
   checkNow: "Check now",
   openSettings: "Settings",
   openHome: "Home",
-  lastCheckPrefix: "Last check:",
+  lastCheck: "Last check: {date}",
   lastCheckNever: "Not checked yet",
   checking: "Checking...",
   repoCount: "{count} repositories",

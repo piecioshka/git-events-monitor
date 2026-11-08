@@ -1,6 +1,5 @@
 import appIconUrl from "../src-tauri/icons/source.svg";
 import { el, iconButton } from "./dom";
-import type { LastCheckParts } from "./format";
 import { t } from "./i18n";
 import { icon, type IconName } from "./icons";
 
@@ -17,7 +16,6 @@ export type TopbarView = "list" | "events" | "ssh" | "settings";
 export interface Topbar {
   element: HTMLElement;
   setChecking(checking: boolean): void;
-  setLastCheck(parts: LastCheckParts): void;
 }
 
 /** The label is visible only in the wide window mode (see the CSS). */
@@ -26,10 +24,9 @@ function labeled(button: HTMLButtonElement, label: string): HTMLButtonElement {
   return button;
 }
 
-/** App icon, title, check now and the last check time on the left; home, events, SSH keys and settings on the right. */
+/** App icon, title and check now on the left; home, events, SSH keys and settings on the right. */
 export function createTopbar(
   checking: boolean,
-  lastCheck: LastCheckParts,
   activeView: TopbarView,
   handlers: TopbarHandlers,
 ): Topbar {
@@ -39,7 +36,6 @@ export function createTopbar(
   logo.alt = "";
   const title = el("h1", "topbar-title", t("appName"));
 
-  const status = el("span", "topbar-status");
   const actions = el("div", "topbar-actions");
   const check = labeled(
     iconButton("check-button", t("checkNow"), icon("refresh")),
@@ -89,20 +85,12 @@ export function createTopbar(
   );
 
   actions.append(home, events, ssh, settings);
-  header.append(logo, title, check, status, actions);
+  header.append(logo, title, check, actions);
 
   const setChecking = (value: boolean): void => {
     check.classList.toggle("is-spinning", value);
     check.setAttribute("aria-busy", String(value));
   };
-  const setLastCheck = ({ prefix, value }: LastCheckParts): void => {
-    status.replaceChildren(
-      el("span", "topbar-status-prefix", prefix === "" ? "" : `${prefix} `),
-      value,
-    );
-    status.title = `${prefix} ${value}`.trim();
-  };
   setChecking(checking);
-  setLastCheck(lastCheck);
-  return { element: header, setChecking, setLastCheck };
+  return { element: header, setChecking };
 }
