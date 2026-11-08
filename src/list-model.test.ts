@@ -3,12 +3,13 @@ import {
   listState,
   matchesFilter,
   canPull,
+  hasProblem,
   parseRepoSort,
   repoStatusKind,
   sortRepos,
   type RepoSort,
 } from "./list-model";
-import type { RepoStatus, Snapshot } from "./api";
+import type { AccessError, RepoStatus, Snapshot } from "./api";
 
 function repo(overrides: Partial<RepoStatus>): RepoStatus {
   return {
@@ -213,5 +214,15 @@ describe("canPull", () => {
         }),
       ),
     ).toBe(false);
+  });
+});
+
+describe("hasProblem", () => {
+  it("is true only for a repository with an access error", () => {
+    const error: AccessError = { kind: "vpn", message: "", host: null };
+    expect(hasProblem(repo({ name: "a", error }))).toBe(true);
+    expect(hasProblem(repo({ name: "a", hasRemote: false, error }))).toBe(true);
+    expect(hasProblem(repo({ name: "a" }))).toBe(false);
+    expect(hasProblem(repo({ name: "a", hasRemote: false }))).toBe(false);
   });
 });

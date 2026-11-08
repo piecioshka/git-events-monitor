@@ -28,7 +28,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🪶 Lightweight _(about 13 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped into collapsible days, color-coded, filterable by event type)_
 - 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
-- 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
+- 🔎 Instant filter, a problems-only view and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 - ↔️ Three window widths _(narrow, medium or wide, with labels next to the toolbar icons)_
 - 🧹 Clean uninstall from Settings _(removes the app and all its data, never your repositories or SSH keys)_

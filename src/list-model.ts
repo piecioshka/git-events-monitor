@@ -11,6 +11,10 @@ export function repoStatusKind(repo: RepoStatus): RepoStatusKind {
   return repo.hasRemote ? "ok" : "noRemote";
 }
 
+export function hasProblem(repo: RepoStatus): boolean {
+  return repoStatusKind(repo) === "error";
+}
+
 /** A fast-forward is possible: behind the upstream and nothing local on top. */
 export function canPull(repo: RepoStatus): boolean {
   const head = repo.localHead;

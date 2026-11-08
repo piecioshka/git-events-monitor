@@ -11,6 +11,8 @@ const en = {
   filterPlaceholder: "Filter repositories",
   filterLabel: "Filter repositories by name or path",
   sortLabel: "Sort",
+  problemsFilter: "Problems",
+  problemsFilterTitle: "Show only repositories with a problem",
   sortRecent: "Newest commit",
   sortName: "Repo name",
   sortBehind: "Most commits to pull",

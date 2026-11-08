@@ -19,6 +19,7 @@ import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
 import {
   canPull,
+  hasProblem,
   listState,
   matchesFilter,
   repoComparator,
@@ -58,6 +59,8 @@ const expanded = new Set<string>();
 const collapsedFolders = new Set<string>();
 let viewMode: RepoViewMode = loadViewMode();
 let repoSort: RepoSort = loadRepoSort();
+
+let problemsOnly = false;
 
 // Survive re-renders: a new snapshot rebuilds the list while a pull is running.
 const pulling = new Set<string>();
@@ -323,7 +326,21 @@ export function createListView(
     },
   );
   sortControl.append(el("span", "sort-label", t("sortLabel")), sortSelect);
-  toolbar.append(sortControl, viewToggle);
+
+  const problemsCount = el("span", "problems-count");
+  const problemsButton = el("button", "button problems-filter");
+  problemsButton.type = "button";
+  problemsButton.title = t("problemsFilterTitle");
+  problemsButton.append(icon("alert"), t("problemsFilter"), problemsCount);
+  problemsButton.addEventListener("click", () => {
+    problemsOnly = !problemsOnly;
+    renderBody();
+    body.scrollTop = 0;
+  });
+
+  const toolbarActions = el("div", "list-toolbar-actions");
+  toolbarActions.append(problemsButton, viewToggle);
+  toolbar.append(sortControl, toolbarActions);
 
   const body = el("div", "list-body");
   view.append(subheader, filterBox, toolbar, body);
@@ -331,10 +348,20 @@ export function createListView(
   let current = { settings, snapshot };
 
   const renderBody = (): void => {
+    const problems = current.snapshot.repos.filter(hasProblem).length;
+    // Applies only while there are problems, so the list cannot end up empty.
+    const onlyProblems = problemsOnly && problems > 0;
     const visible = sortRepos(
-      current.snapshot.repos.filter((repo) => matchesFilter(repo, filterText)),
+      current.snapshot.repos.filter(
+        (repo) =>
+          matchesFilter(repo, filterText) &&
+          (!onlyProblems || hasProblem(repo)),
+      ),
       repoSort,
     );
+    problemsCount.textContent = String(problems);
+    problemsButton.disabled = problems === 0;
+    problemsButton.setAttribute("aria-pressed", String(onlyProblems));
     const state = listState(
       current.settings.workspaces,
       current.snapshot,
@@ -372,7 +399,7 @@ export function createListView(
       case "list": {
         const list = el("ul", "repo-list");
         if (viewMode === "tree") {
-          const filtering = filterText.trim() !== "";
+          const filtering = filterText.trim() !== "" || onlyProblems;
           list.append(
             ...buildTree(visible, repoComparator(repoSort)).map((node) =>
               treeItem(node, filtering),

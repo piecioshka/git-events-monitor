@@ -520,6 +520,26 @@ button {
   border-color: var(--accent);
 }
 
+.list-toolbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.problems-filter:disabled {
+  opacity: 0.5;
+}
+
+.problems-filter[aria-pressed="true"] {
+  border-color: var(--error-text);
+  color: var(--error-text);
+}
+
+.problems-count {
+  font-variant-numeric: tabular-nums;
+}
+
 .view-toggle {
   display: flex;
   flex: none;
