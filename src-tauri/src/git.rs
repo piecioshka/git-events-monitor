@@ -14,12 +14,14 @@ pub fn control_dir_for(uid: u32) -> PathBuf {
     PathBuf::from(format!("/tmp/git-events-monitor-{uid}"))
 }
 
-/// `GIT_SSH_COMMAND`: non-interactive ssh; with a control dir also one
-/// shared connection per host (`ControlMaster`), kept for 60 s.
+/// `GIT_SSH_COMMAND`: non-interactive ssh; with a control dir also one shared
+/// connection per host (`ControlMaster`), kept for 60 s. The socket is named
+/// after the alias: `%C` hashes the resolved `HostName`, so two aliases of
+/// github.com would share the login, and the account, of whichever came first.
 pub fn ssh_command(control_dir: Option<&Path>) -> String {
     match control_dir {
         Some(dir) => format!(
-            "{SSH_BASE} -o ControlMaster=auto -o ControlPersist=60 -o ControlPath={}/%C",
+            "{SSH_BASE} -o ControlMaster=auto -o ControlPersist=60 -o ControlPath={}/%n-%r-%p",
             dir.display()
         ),
         None => SSH_BASE.to_string(),
@@ -422,9 +424,9 @@ mod tests {
 
     const T: Duration = Duration::from_secs(20);
 
-    /// `%C` expands to 40 hex chars; ssh adds a 17-char temporary suffix
+    /// A long alias, `-git-22`, and the 17-char temporary suffix ssh adds
     /// while it binds the socket.
-    const SOCKET_NAME_LEN: usize = 1 + 40 + 17;
+    const SOCKET_NAME_LEN: usize = 1 + 40 + 7 + 17;
 
     #[test]
     fn ssh_command_shares_one_connection_per_host() {
@@ -434,7 +436,7 @@ mod tests {
         assert!(cmd.starts_with("ssh -o BatchMode=yes -o ConnectTimeout=10"));
         assert!(cmd.contains("-o ServerAliveInterval=15 -o ServerAliveCountMax=2"));
         assert!(cmd.contains("-o ControlMaster=auto -o ControlPersist=60"));
-        assert!(cmd.ends_with("-o ControlPath=/tmp/git-events-monitor-501/%C"));
+        assert!(cmd.ends_with("-o ControlPath=/tmp/git-events-monitor-501/%n-%r-%p"));
     }
 
     #[test]
