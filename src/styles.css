@@ -97,6 +97,124 @@
   --kbd-bg: #3a2d27;
 }
 
+:root[data-theme="catppuccinMocha"] {
+  --bg: #1e1e2e;
+  --surface: #2a2b3c;
+  --surface-hover: #45475a;
+  --text: #cdd6f4;
+  --muted: #b0b6ce;
+  --separator: #313244;
+  --border: #585b70;
+  --accent: #89b4fa;
+  --accent-text: #1e1e2e;
+  --kbd-bg: #313244;
+}
+
+:root[data-theme="darcula"] {
+  --bg: #2b2b2b;
+  --surface: #3c3f41;
+  --surface-hover: #4b4f52;
+  --text: #bbc5d0;
+  --muted: #bac1c7;
+  --separator: #464a4d;
+  --border: #5e6366;
+  --accent: #80aedb;
+  --accent-text: #16202a;
+  --kbd-bg: #464a4d;
+}
+
+:root[data-theme="dracula"] {
+  --bg: #282a36;
+  --surface: #343746;
+  --surface-hover: #44475a;
+  --text: #f8f8f2;
+  --muted: #b1b5d4;
+  --separator: #44475a;
+  --border: #6272a4;
+  --accent: #bd93f9;
+  --accent-text: #282a36;
+  --kbd-bg: #44475a;
+}
+
+:root[data-theme="gruvboxDark"] {
+  --bg: #282828;
+  --surface: #3c3836;
+  --surface-hover: #504945;
+  --text: #ebdbb2;
+  --muted: #c5b8a0;
+  --separator: #504945;
+  --border: #665c54;
+  --accent: #fabd2f;
+  --accent-text: #282828;
+  --kbd-bg: #504945;
+}
+
+:root[data-theme="monokaiPro"] {
+  --bg: #2d2a2e;
+  --surface: #363337;
+  --surface-hover: #403e41;
+  --text: #fcfcfa;
+  --muted: #aba9ac;
+  --separator: #403e41;
+  --border: #5b595c;
+  --accent: #ffd866;
+  --accent-text: #2d2a2e;
+  --kbd-bg: #403e41;
+}
+
+:root[data-theme="nord"] {
+  --bg: #2e3440;
+  --surface: #3b4252;
+  --surface-hover: #434c5e;
+  --text: #eceff4;
+  --muted: #b4bdcc;
+  --separator: #434c5e;
+  --border: #4c566a;
+  --accent: #88c0d0;
+  --accent-text: #2e3440;
+  --kbd-bg: #434c5e;
+  --event-commits: #4e9fff;
+}
+
+:root[data-theme="oneDark"] {
+  --bg: #282c34;
+  --surface: #2f343d;
+  --surface-hover: #3a3f4b;
+  --text: #dcdfe4;
+  --muted: #a3abb9;
+  --separator: #3e4451;
+  --border: #4b5263;
+  --accent: #61afef;
+  --accent-text: #1c2026;
+  --kbd-bg: #3e4451;
+}
+
+:root[data-theme="solarizedDark"] {
+  --bg: #002b36;
+  --surface: #073642;
+  --surface-hover: #0d4452;
+  --text: #eee8d5;
+  --muted: #a3b1b1;
+  --separator: #0f4352;
+  --border: #2a5a66;
+  --accent: #4ba6e8;
+  --accent-text: #002b36;
+  --kbd-bg: #0f4352;
+}
+
+:root[data-theme="tokyoNight"] {
+  --bg: #1a1b26;
+  --surface: #24283b;
+  --surface-hover: #2f334d;
+  --text: #c0caf5;
+  --muted: #9aa5ce;
+  --separator: #292e42;
+  --border: #414868;
+  --accent: #7aa2f7;
+  --accent-text: #15161e;
+  --kbd-bg: #292e42;
+}
+
 html,
 body {
   height: 100%;

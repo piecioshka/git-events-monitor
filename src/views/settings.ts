@@ -64,11 +64,20 @@ function toggleRow(
 
 function themeRow(deps: SettingsViewDeps): HTMLElement {
   const options: ReadonlyArray<{ value: ColorTheme; label: string }> = [
-    { value: "graphite", label: t("themeGraphite") },
-    { value: "midnight", label: t("themeMidnight") },
-    { value: "forest", label: t("themeForest") },
-    { value: "plum", label: t("themePlum") },
+    { value: "catppuccinMocha", label: t("themeCatppuccinMocha") },
+    { value: "darcula", label: t("themeDarcula") },
+    { value: "dracula", label: t("themeDracula") },
     { value: "ember", label: t("themeEmber") },
+    { value: "forest", label: t("themeForest") },
+    { value: "graphite", label: t("themeGraphite") },
+    { value: "gruvboxDark", label: t("themeGruvboxDark") },
+    { value: "midnight", label: t("themeMidnight") },
+    { value: "monokaiPro", label: t("themeMonokaiPro") },
+    { value: "nord", label: t("themeNord") },
+    { value: "oneDark", label: t("themeOneDark") },
+    { value: "plum", label: t("themePlum") },
+    { value: "solarizedDark", label: t("themeSolarizedDark") },
+    { value: "tokyoNight", label: t("themeTokyoNight") },
   ];
   const select = selectControl(
     options,

@@ -27,12 +27,21 @@ impl WindowWidth {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ColorTheme {
+    CatppuccinMocha,
+    Darcula,
+    Dracula,
+    Ember,
+    Forest,
     #[default]
     Graphite,
+    GruvboxDark,
     Midnight,
-    Forest,
+    MonokaiPro,
+    Nord,
+    OneDark,
     Plum,
-    Ember,
+    SolarizedDark,
+    TokyoNight,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

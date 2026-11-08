@@ -4,7 +4,21 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 // Types mirror src-tauri/src/model.rs (serde camelCase).
 
-export type ColorTheme = "graphite" | "midnight" | "forest" | "plum" | "ember";
+export type ColorTheme =
+  | "catppuccinMocha"
+  | "darcula"
+  | "dracula"
+  | "ember"
+  | "forest"
+  | "graphite"
+  | "gruvboxDark"
+  | "midnight"
+  | "monokaiPro"
+  | "nord"
+  | "oneDark"
+  | "plum"
+  | "solarizedDark"
+  | "tokyoNight";
 
 export type WindowWidth = "narrow" | "medium" | "wide";
 
