@@ -10,6 +10,11 @@ export function identityStatus(file: IdentityFile): IdentityStatus {
   return file.inAgent ? "inAgent" : "notInAgent";
 }
 
+/** Files to show for a host: ssh's unconfigured defaults only when they exist. */
+export function visibleIdentityFiles(files: IdentityFile[]): IdentityFile[] {
+  return files.filter((file) => file.exists || !file.isDefault);
+}
+
 const FINGERPRINT_CHARS = 12;
 
 /** `SHA256:` plus the first 12 characters of the hash, then an ellipsis. */

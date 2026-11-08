@@ -94,6 +94,8 @@ export interface IdentityFile {
   exists: boolean;
   fingerprint: string | null;
   inAgent: boolean;
+  /** One of ssh's built-in defaults, not configured by the user. */
+  isDefault: boolean;
 }
 
 export interface SshHost {

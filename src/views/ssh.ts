@@ -6,6 +6,7 @@ import {
   agentKeyText,
   hostTarget,
   identityStatus,
+  visibleIdentityFiles,
   shortFingerprint,
   usedByLabel,
   type IdentityStatus,
@@ -111,11 +112,12 @@ function hostCard(host: SshHost): HTMLElement {
     card.append(agent);
   }
 
-  if (host.identityFiles.length === 0) {
+  const identityFiles = visibleIdentityFiles(host.identityFiles);
+  if (identityFiles.length === 0) {
     card.append(el("p", "ssh-host-note is-muted", t("sshNoIdentityFiles")));
   } else {
     const files = el("ul", "ssh-identities");
-    files.append(...host.identityFiles.map(identityItem));
+    files.append(...identityFiles.map(identityItem));
     card.append(files);
   }
 

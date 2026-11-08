@@ -7,6 +7,7 @@ import {
   identityStatus,
   shortFingerprint,
   usedByLabel,
+  visibleIdentityFiles,
 } from "./ssh-model";
 
 function file(overrides: Partial<IdentityFile>): IdentityFile {
@@ -15,6 +16,7 @@ function file(overrides: Partial<IdentityFile>): IdentityFile {
     exists: true,
     fingerprint: "SHA256:abc",
     inAgent: false,
+    isDefault: false,
     ...overrides,
   };
 }
@@ -31,6 +33,33 @@ describe("identityStatus", () => {
         file({ exists: false, fingerprint: null, inAgent: false }),
       ),
     ).toBe("missing");
+  });
+});
+
+describe("visibleIdentityFiles", () => {
+  it("hides missing ssh defaults but keeps configured missing files", () => {
+    const defaultPresent = file({ path: "~/.ssh/id_ed25519", isDefault: true });
+    const defaultMissing = file({
+      path: "~/.ssh/id_rsa",
+      exists: false,
+      fingerprint: null,
+      isDefault: true,
+    });
+    const configuredMissing = file({
+      path: "~/.ssh/id_old",
+      exists: false,
+      fingerprint: null,
+    });
+    const configured = file({ path: "~/.ssh/id_work" });
+    expect(
+      visibleIdentityFiles([
+        defaultMissing,
+        defaultPresent,
+        configuredMissing,
+        configured,
+      ]),
+    ).toEqual([defaultPresent, configuredMissing, configured]);
+    expect(visibleIdentityFiles([defaultMissing])).toEqual([]);
   });
 });
 

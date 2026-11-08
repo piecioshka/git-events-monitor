@@ -29,6 +29,9 @@ pub struct IdentityFile {
     pub exists: bool,
     pub fingerprint: Option<String>,
     pub in_agent: bool,
+    /// One of ssh's built-in defaults, listed by `ssh -G` although the user
+    /// never configured an identity file for this host.
+    pub is_default: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,6 +192,27 @@ pub fn agent_status(exit_code: Option<i32>, keys: &[AgentKey]) -> AgentStatus {
     }
 }
 
+/// Identity files ssh tries when none is configured (OpenSSH lists the ones
+/// its build supports; older builds add `id_xmss` and `id_dsa`).
+const DEFAULT_IDENTITY_FILES: [&str; 7] = [
+    "~/.ssh/id_rsa",
+    "~/.ssh/id_ecdsa",
+    "~/.ssh/id_ecdsa_sk",
+    "~/.ssh/id_ed25519",
+    "~/.ssh/id_ed25519_sk",
+    "~/.ssh/id_xmss",
+    "~/.ssh/id_dsa",
+];
+
+/// ssh adds its defaults only when no `IdentityFile` is configured, so a list
+/// made only of default paths comes from ssh, not from the user.
+pub fn uses_default_identities(paths: &[String]) -> bool {
+    !paths.is_empty()
+        && paths
+            .iter()
+            .all(|path| DEFAULT_IDENTITY_FILES.contains(&path.as_str()))
+}
+
 /// Expands a leading `~/` with `home` (for file checks only).
 pub fn expand_home(path: &str, home: Option<&str>) -> PathBuf {
     match (path.strip_prefix("~/"), home) {
@@ -276,6 +300,7 @@ pub async fn build_report(repos: &[(String, Option<String>)]) -> SshReport {
         } else {
             SshConfig::default()
         };
+        let defaults = uses_default_identities(&config.identity_files);
         let mut identity_files = Vec::new();
         for path in &config.identity_files {
             let expanded = expand_home(path, home.as_deref());
@@ -300,6 +325,7 @@ pub async fn build_report(repos: &[(String, Option<String>)]) -> SshReport {
                 exists,
                 fingerprint,
                 in_agent,
+                is_default: defaults,
             });
         }
         hosts.push(SshHost {
@@ -499,6 +525,30 @@ pubkeyauthentication true
         assert_eq!(agent_status(Some(1), &[]), AgentStatus::NoKeys);
         assert_eq!(agent_status(Some(2), &[]), AgentStatus::Unavailable);
         assert_eq!(agent_status(None, &[]), AgentStatus::Unavailable);
+    }
+
+    #[test]
+    fn default_identity_list_is_recognized() {
+        let list = |paths: &[&str]| paths.iter().map(|p| p.to_string()).collect::<Vec<_>>();
+        assert!(uses_default_identities(&list(&[
+            "~/.ssh/id_rsa",
+            "~/.ssh/id_ecdsa",
+            "~/.ssh/id_ecdsa_sk",
+            "~/.ssh/id_ed25519",
+            "~/.ssh/id_ed25519_sk",
+        ])));
+        assert!(uses_default_identities(&list(&[
+            "~/.ssh/id_rsa",
+            "~/.ssh/id_dsa",
+            "~/.ssh/id_xmss",
+        ])));
+        assert!(!uses_default_identities(&list(&["~/.ssh/id_work"])));
+        assert!(!uses_default_identities(&list(&[
+            "~/.ssh/id_work",
+            "~/.ssh/id_ed25519",
+        ])));
+        assert!(!uses_default_identities(&list(&["/Users/dev/.ssh/id_rsa"])));
+        assert!(!uses_default_identities(&[]));
     }
 
     #[test]

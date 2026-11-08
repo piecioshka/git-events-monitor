@@ -4,6 +4,7 @@
 // `?mock=empty` starts without workspaces, `?mock=checking` before the first check.
 import type {
   Backend,
+  IdentityFile,
   RepoEvent,
   RepoStatus,
   Settings,
@@ -202,6 +203,16 @@ const sampleRepos: RepoStatus[] = [
   }),
 ];
 
+function missingDefault(path: string): IdentityFile {
+  return {
+    path,
+    exists: false,
+    fingerprint: null,
+    inAgent: false,
+    isDefault: true,
+  };
+}
+
 const sampleSshReport: SshReport = {
   agentStatus: "ok",
   agentKeys: [
@@ -231,6 +242,7 @@ const sampleSshReport: SshReport = {
           exists: true,
           fingerprint: "SHA256:Qm9vZW5Xb3JrS2V5MDFhYmNkZWZnaGlqa2xtbm9wcXI",
           inAgent: true,
+          isDefault: false,
         },
       ],
       agentKeysMayWin: false,
@@ -248,12 +260,19 @@ const sampleSshReport: SshReport = {
       identitiesOnly: false,
       identityAgent: null,
       identityFiles: [
+        // No IdentityFile configured: ssh lists its defaults, the missing
+        // ones are hidden in the view.
+        missingDefault("~/.ssh/id_rsa"),
+        missingDefault("~/.ssh/id_ecdsa"),
+        missingDefault("~/.ssh/id_ecdsa_sk"),
         {
           path: "~/.ssh/id_ed25519",
           exists: true,
           fingerprint: "SHA256:SG9tZUxhcHRvcEtleTAzYWJjZGVmZ2hpamtsbW5vcHE",
           inAgent: false,
+          isDefault: true,
         },
+        missingDefault("~/.ssh/id_ed25519_sk"),
       ],
       agentKeysMayWin: true,
       repos: ["payments-api"],
@@ -270,12 +289,14 @@ const sampleSshReport: SshReport = {
           exists: true,
           fingerprint: "SHA256:V29ya0dpdGh1YktleTA0YWJjZGVmZ2hpamtsbW5vcHE",
           inAgent: false,
+          isDefault: false,
         },
         {
           path: "~/.ssh/id_work_github_old",
           exists: false,
           fingerprint: null,
           inAgent: false,
+          isDefault: false,
         },
       ],
       agentKeysMayWin: false,
