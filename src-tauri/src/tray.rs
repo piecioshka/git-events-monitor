@@ -98,8 +98,6 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(WINDOW_LABEL)
 }
 
-/// Shows and focuses the main window: below the tray icon when the tray is
-/// visible (and its position is known), centered otherwise.
 /// Under the tray icon, or centered when the icon is hidden or not yet known.
 fn place_window(app: &AppHandle, window: &WebviewWindow) {
     let tray_visible = app
@@ -125,6 +123,8 @@ pub fn apply_width(app: &AppHandle, width: WindowWidth) {
     }
 }
 
+/// Shows and focuses the main window: below the tray icon when the tray is
+/// visible (and its position is known), centered otherwise.
 pub fn show_window(app: &AppHandle) {
     let Some(window) = main_window(app) else {
         return;
@@ -192,6 +192,18 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_window_size_matches_the_default_mode() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let window = &conf["app"]["windows"][0];
+        assert_eq!(
+            window["width"].as_f64(),
+            Some(WindowWidth::default().pixels())
+        );
+        assert_eq!(window["height"].as_f64(), Some(WINDOW_HEIGHT));
+    }
 
     #[test]
     fn tooltip_shows_unreachable_count() {

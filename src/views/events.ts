@@ -1,5 +1,5 @@
 import type { EventKind, Snapshot } from "../api";
-import { el, iconButton } from "../dom";
+import { el, emptyState, toggleMember } from "../dom";
 import {
   aggregateEvents,
   EVENT_KINDS,
@@ -9,7 +9,7 @@ import {
 } from "../events-model";
 import { describeEvent, formatDateTime } from "../format";
 import { t, type MessageKey } from "../i18n";
-import { icon } from "../icons";
+import { viewHeader } from "./header";
 import { loadHiddenKinds, saveHiddenKinds } from "../list-prefs";
 
 const kindLabels: Record<EventKind, MessageKey> = {
@@ -40,9 +40,7 @@ function feedItem({ repo, event }: FeedItem): HTMLElement {
 
 function emptyBody(message: string): HTMLElement {
   const body = el("div", "list-body feed-body");
-  const empty = el("div", "empty-state");
-  empty.append(el("p", "empty-text", message));
-  body.append(empty);
+  body.append(emptyState(message));
   return body;
 }
 
@@ -75,11 +73,7 @@ function kindFilter(onChange: () => void): HTMLElement {
     chip.setAttribute("aria-pressed", String(!hiddenKinds.has(kind)));
     chip.append(el("span", "feed-chip-dot"), t(kindLabels[kind]));
     chip.addEventListener("click", () => {
-      if (hiddenKinds.has(kind)) {
-        hiddenKinds.delete(kind);
-      } else {
-        hiddenKinds.add(kind);
-      }
+      toggleMember(hiddenKinds, kind);
       saveHiddenKinds(hiddenKinds);
       chip.setAttribute("aria-pressed", String(!hiddenKinds.has(kind)));
       onChange();
@@ -94,14 +88,9 @@ export function createEventsView(
   goBack: () => void,
 ): HTMLElement {
   const view = el("main", "view events-view");
-  const header = el("div", "view-header");
-  const back = iconButton("back-button", t("back"), icon("arrowLeft"));
-  back.addEventListener("click", goBack);
-  header.append(back, el("h2", "view-title", t("eventsTitle")));
-
   const items = aggregateEvents(snapshot.repos);
   let body = feedBody(items);
-  view.append(header);
+  view.append(viewHeader(t("eventsTitle"), goBack));
   if (items.length > 0) {
     view.append(
       kindFilter(() => {

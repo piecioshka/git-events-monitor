@@ -2,11 +2,11 @@ use crate::diff::{diff_refs, summarize, to_events};
 use crate::discovery::{discover, FoundRepo};
 use crate::git;
 use crate::model::{
-    AccessError, AccessErrorKind, PersistedRepo, PersistedState, RefMap, RepoEvent, RepoStatus,
+    AccessError, AccessErrorKind, CommitInfo, LocalHead, PersistedState, RefMap, RepoStatus,
     Settings, Snapshot,
 };
 use crate::ssh::{remote_host, ssh_host_of};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -22,6 +22,32 @@ pub trait Notifier: Send + Sync {
 #[derive(Debug, Default, Clone)]
 pub struct Monitor;
 
+/// What the repo looks like after its fetch. Local reads only, no SSH.
+#[derive(Default)]
+struct LocalInfo {
+    latest_remote: Option<CommitInfo>,
+    local_head: Option<LocalHead>,
+    untracked_files: u32,
+    unpushed_commits: u32,
+}
+
+async fn read_local(path: &Path, has_remote: bool) -> LocalInfo {
+    LocalInfo {
+        latest_remote: if has_remote {
+            git::latest_remote_commit(path).await
+        } else {
+            None
+        },
+        local_head: git::local_head(path).await,
+        untracked_files: git::untracked_files(path).await,
+        unpushed_commits: if has_remote {
+            git::unpushed_commits(path).await
+        } else {
+            0
+        },
+    }
+}
+
 /// Result of checking one repo.
 struct RepoOutcome {
     found: FoundRepo,
@@ -29,6 +55,7 @@ struct RepoOutcome {
     has_remote: bool,
     /// `Ok(None)` when there is no remote (nothing fetched).
     refs: Result<Option<RefMap>, AccessError>,
+    local: LocalInfo,
 }
 
 /// Pause before the single retry of a fetch that looked like a VPN problem.
@@ -62,7 +89,7 @@ pub fn should_retry(error: &AccessError, attempt: u32) -> bool {
     attempt == 0 && error.kind == AccessErrorKind::Vpn
 }
 
-fn now_secs() -> i64 {
+pub(crate) fn now_secs() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -104,11 +131,13 @@ async fn check_repo(
     } else {
         Ok(None)
     };
+    let local = read_local(&found.path, has_remote).await;
     RepoOutcome {
         found,
         remote_url,
         has_remote,
         refs,
+        local,
     }
 }
 
@@ -125,6 +154,7 @@ fn internal_error_outcome(found: &FoundRepo, remote_url: Option<String>) -> Repo
             message: "internal error".into(),
             host,
         }),
+        local: LocalInfo::default(),
     }
 }
 
@@ -206,7 +236,7 @@ impl Monitor {
         let outcomes = check_all(&found, fetch_timeout).await;
 
         // Drop state for repos that are no longer discovered.
-        let keys: Vec<String> = found.iter().map(path_key).collect();
+        let keys: HashSet<String> = found.iter().map(path_key).collect();
         state.repos.retain(|k, _| keys.contains(k));
 
         let mut repos = Vec::new();
@@ -234,48 +264,37 @@ impl Monitor {
             remote_url,
             has_remote,
             refs,
+            local,
         } = outcome;
         let key = path_key(&found);
         let mut error = None;
         match refs {
             Ok(Some(current)) => {
-                let existing = state.repos.get(&key).cloned();
-                let mut entry = existing.clone().unwrap_or_default();
-                if let Some(prev) = &existing {
-                    let changes = diff_refs(&prev.refs, &current);
+                let seen_before = state.repos.contains_key(&key);
+                let entry = state.repos.entry(key.clone()).or_default();
+                if seen_before {
+                    let changes = diff_refs(&entry.refs, &current);
                     let new_events = to_events(&found.path, &changes, now).await;
                     if !new_events.is_empty() {
                         if settings.notifications_enabled {
                             let (title, body) = summarize(&found.name, &new_events);
                             notifier.notify(&title, &body);
                         }
-                        let mut merged: Vec<RepoEvent> = new_events;
-                        merged.extend(entry.events.iter().cloned());
-                        merged.truncate(MAX_EVENTS);
-                        entry.events = merged;
+                        entry.events.splice(0..0, new_events);
+                        entry.events.truncate(MAX_EVENTS);
                     }
                 }
                 entry.refs = current;
                 entry.last_fetch_at = Some(now);
-                state.repos.insert(key.clone(), entry);
             }
             Ok(None) => {}
             Err(e) => error = Some(e),
         }
 
-        let persisted: PersistedRepo = state.repos.get(&key).cloned().unwrap_or_default();
-        let latest_remote = if has_remote {
-            git::latest_remote_commit(&found.path).await
-        } else {
-            None
-        };
-        let local_head = git::local_head(&found.path).await;
-        let untracked_files = git::untracked_files(&found.path).await;
-        let unpushed_commits = if has_remote {
-            git::unpushed_commits(&found.path).await
-        } else {
-            0
-        };
+        let (last_fetch_at, events) = state
+            .repos
+            .get(&key)
+            .map_or((None, Vec::new()), |r| (r.last_fetch_at, r.events.clone()));
         RepoStatus {
             path: key,
             name: found.name.clone(),
@@ -283,13 +302,13 @@ impl Monitor {
             relative_path: found.relative_path.clone(),
             remote_url,
             has_remote,
-            latest_remote,
-            local_head,
-            untracked_files,
-            unpushed_commits,
-            last_fetch_at: persisted.last_fetch_at,
+            latest_remote: local.latest_remote,
+            local_head: local.local_head,
+            untracked_files: local.untracked_files,
+            unpushed_commits: local.unpushed_commits,
+            last_fetch_at,
             error,
-            events: persisted.events,
+            events,
         }
     }
 }

@@ -1,8 +1,9 @@
 import type { AppInfo, Settings, WindowWidth } from "../api";
-import { el, iconButton } from "../dom";
+import { el, iconButton, selectControl } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
+import { viewHeader } from "./header";
 import {
   MAX_INTERVAL,
   MIN_INTERVAL,
@@ -37,7 +38,7 @@ function toggleRow(
   key: ToggleKey,
   label: MessageKey,
 ): HTMLElement {
-  const row = el("label", "settings-row switch-row");
+  const row = el("label", "settings-row");
   const input = el("input", "switch");
   input.type = "checkbox";
   input.setAttribute("role", "switch");
@@ -50,29 +51,16 @@ function toggleRow(
   return row;
 }
 
-const widthOptions: ReadonlyArray<{ value: WindowWidth; label: MessageKey }> = [
-  { value: "narrow", label: "widthNarrow" },
-  { value: "medium", label: "widthMedium" },
-  { value: "wide", label: "widthWide" },
-];
-
 function widthRow(deps: SettingsViewDeps): HTMLElement {
-  const row = el("label", "settings-row switch-row");
-  const select = el("select", "sort-select");
-  for (const { value, label } of widthOptions) {
-    const option = el("option", "sort-option", t(label));
-    option.value = value;
-    option.selected = value === deps.settings.windowWidth;
-    select.append(option);
-  }
-  select.addEventListener("change", () => {
-    const chosen = widthOptions.find((o) => o.value === select.value);
-    // A focused select would swallow the single-key shortcuts.
-    select.blur();
-    if (chosen) {
-      deps.save((current) => ({ ...current, windowWidth: chosen.value }));
-    }
-  });
+  const options: ReadonlyArray<{ value: WindowWidth; label: string }> = [
+    { value: "narrow", label: t("widthNarrow") },
+    { value: "medium", label: t("widthMedium") },
+    { value: "wide", label: t("widthWide") },
+  ];
+  const select = selectControl(options, deps.settings.windowWidth, (width) =>
+    deps.save((current) => ({ ...current, windowWidth: width })),
+  );
+  const row = el("label", "settings-row");
   row.append(el("span", "settings-label", t("windowWidth")), select);
   return row;
 }
@@ -175,11 +163,6 @@ function aboutSection(info: AppInfo): HTMLElement {
 
 export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
   const view = el("main", "view settings-view");
-  const header = el("div", "view-header");
-  const back = iconButton("back-button", t("back"), icon("arrowLeft"));
-  back.addEventListener("click", deps.back);
-  header.append(back, el("h2", "view-title", t("settingsTitle")));
-
   const body = el("div", "settings-body");
   if (deps.saveError !== null) {
     const banner = el(
@@ -207,6 +190,6 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
     ),
     aboutSection(deps.appInfo),
   );
-  view.append(header, body);
+  view.append(viewHeader(t("settingsTitle"), deps.back), body);
   return view;
 }

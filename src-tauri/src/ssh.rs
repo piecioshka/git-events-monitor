@@ -369,10 +369,7 @@ pub async fn build_report(repos: &[(String, Option<String>)]) -> SshReport {
         agent_keys,
         agent_status,
         hosts,
-        generated_at: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or_default(),
+        generated_at: crate::monitor::now_secs(),
     }
 }
 

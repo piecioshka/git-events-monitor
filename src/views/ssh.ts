@@ -1,8 +1,8 @@
 import type { AgentKey, IdentityFile, SshHost, SshReport } from "../api";
-import { el, iconButton } from "../dom";
+import { el, emptyState, spinner } from "../dom";
 import { formatDateTime } from "../format";
 import { t, type MessageKey } from "../i18n";
-import { icon } from "../icons";
+import { viewHeader } from "./header";
 import {
   agentKeyText,
   hostTarget,
@@ -24,15 +24,6 @@ const statusLabels: Record<IdentityStatus, MessageKey> = {
   notInAgent: "sshNotInAgent",
   missing: "sshMissingFile",
 };
-
-function emptyState(message: string, extra?: HTMLElement): HTMLElement {
-  const box = el("div", "empty-state");
-  box.append(el("p", "empty-text", message));
-  if (extra) {
-    box.append(extra);
-  }
-  return box;
-}
 
 function agentKeyItem(key: AgentKey): HTMLElement {
   const item = el("li", "ssh-agent-key", agentKeyText(key));
@@ -164,9 +155,7 @@ function body(state: SshViewState): HTMLElement {
   }
   const report = state.report;
   if (report === null) {
-    const spinner = el("span", "spinner");
-    spinner.setAttribute("aria-hidden", "true");
-    box.append(emptyState(t("sshLoading"), spinner));
+    box.append(emptyState(t("sshLoading"), spinner()));
     return box;
   }
   box.append(agentSection(report));
@@ -185,10 +174,6 @@ export function createSshView(
   goBack: () => void,
 ): HTMLElement {
   const view = el("main", "view ssh-view");
-  const header = el("div", "view-header");
-  const back = iconButton("back-button", t("back"), icon("arrowLeft"));
-  back.addEventListener("click", goBack);
-  header.append(back, el("h2", "view-title", t("sshTitle")));
-  view.append(header, subheader(state), body(state));
+  view.append(viewHeader(t("sshTitle"), goBack), subheader(state), body(state));
   return view;
 }

@@ -1,7 +1,7 @@
 import appIconUrl from "../src-tauri/icons/source.svg";
 import { el, iconButton } from "./dom";
 import { t } from "./i18n";
-import { icon } from "./icons";
+import { icon, type IconName } from "./icons";
 
 export interface TopbarHandlers {
   checkNow(): void;
@@ -25,8 +25,7 @@ export function createTopbar(
   handlers: TopbarHandlers,
 ): Topbar {
   const header = el("header", "topbar");
-  const logo = document.createElement("img");
-  logo.className = "topbar-logo";
+  const logo = el("img", "topbar-logo");
   logo.src = appIconUrl;
   logo.alt = "";
   const title = el("h1", "topbar-title", t("appName"));
@@ -35,25 +34,46 @@ export function createTopbar(
   const check = iconButton("check-button", t("checkNow"), icon("refresh"));
   check.addEventListener("click", handlers.checkNow);
 
-  const home = iconButton("home-button", t("openHome"), icon("home"));
-  home.setAttribute("aria-pressed", String(activeView === "list"));
-  home.addEventListener("click", handlers.goHome);
-
-  const events = iconButton("events-button", t("eventsTitle"), icon("bell"));
-  events.setAttribute("aria-pressed", String(activeView === "events"));
-  events.addEventListener("click", handlers.toggleEvents);
-
-  const ssh = iconButton("ssh-button", t("sshTitle"), icon("key"));
-  ssh.setAttribute("aria-pressed", String(activeView === "ssh"));
-  ssh.addEventListener("click", handlers.toggleSsh);
-
-  const settings = iconButton(
+  const nav = (
+    className: string,
+    label: string,
+    name: IconName,
+    view: TopbarView,
+    onClick: () => void,
+  ): HTMLButtonElement => {
+    const button = iconButton(className, label, icon(name));
+    button.setAttribute("aria-pressed", String(activeView === view));
+    button.addEventListener("click", onClick);
+    return button;
+  };
+  const home = nav(
+    "home-button",
+    t("openHome"),
+    "home",
+    "list",
+    handlers.goHome,
+  );
+  const events = nav(
+    "events-button",
+    t("eventsTitle"),
+    "bell",
+    "events",
+    handlers.toggleEvents,
+  );
+  const ssh = nav(
+    "ssh-button",
+    t("sshTitle"),
+    "key",
+    "ssh",
+    handlers.toggleSsh,
+  );
+  const settings = nav(
     "settings-button",
     t("openSettings"),
-    icon("settings"),
+    "settings",
+    "settings",
+    handlers.openSettings,
   );
-  settings.setAttribute("aria-pressed", String(activeView === "settings"));
-  settings.addEventListener("click", handlers.openSettings);
 
   actions.append(home, events, ssh, settings);
   header.append(logo, title, check, actions);

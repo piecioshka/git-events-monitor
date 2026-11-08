@@ -1,5 +1,12 @@
 import type { RepoStatus, Settings, Snapshot } from "../api";
-import { el, iconButton } from "../dom";
+import {
+  el,
+  emptyState,
+  iconButton,
+  selectControl,
+  spinner,
+  toggleMember,
+} from "../dom";
 import {
   describeEvent,
   errorLabel,
@@ -12,7 +19,6 @@ import { icon } from "../icons";
 import {
   listState,
   matchesFilter,
-  parseRepoSort,
   repoComparator,
   repoStatusKind,
   REPO_SORTS,
@@ -71,24 +77,28 @@ function repoCountText(count: number): string {
   return count === 1 ? t("repoCountOne") : t("repoCount", { count });
 }
 
+function textLine(
+  kind: "repo-remote" | "repo-local",
+  message: string,
+  tone: "is-muted" | "is-error",
+): HTMLElement {
+  const line = el("div", `repo-line ${kind} ${tone}`);
+  line.append(el("span", "repo-line-text", message));
+  return line;
+}
+
 function remoteLine(repo: RepoStatus): HTMLElement {
-  const line = el("div", "repo-line repo-remote");
   if (repo.error !== null) {
-    line.classList.add("is-error");
-    line.append(el("span", "repo-line-text", errorLabel(repo.error)));
-    return line;
+    return textLine("repo-remote", errorLabel(repo.error), "is-error");
   }
   if (!repo.hasRemote) {
-    line.classList.add("is-muted");
-    line.append(el("span", "repo-line-text", t("noRemote")));
-    return line;
+    return textLine("repo-remote", t("noRemote"), "is-muted");
   }
   const commit = repo.latestRemote;
   if (commit === null) {
-    line.classList.add("is-muted");
-    line.append(el("span", "repo-line-text", t("noRemoteBranches")));
-    return line;
+    return textLine("repo-remote", t("noRemoteBranches"), "is-muted");
   }
+  const line = el("div", "repo-line repo-remote");
   const text = el("span", "repo-line-text");
   text.append(
     el("span", "repo-branch", commit.branch),
@@ -101,13 +111,11 @@ function remoteLine(repo: RepoStatus): HTMLElement {
 }
 
 function localLine(repo: RepoStatus): HTMLElement {
-  const line = el("div", "repo-line repo-local");
   const head = repo.localHead;
   if (head === null) {
-    line.classList.add("is-muted");
-    line.append(el("span", "repo-line-text", t("noCommits")));
-    return line;
+    return textLine("repo-local", t("noCommits"), "is-muted");
   }
+  const line = el("div", "repo-line repo-local");
   const text = el("span", "repo-line-text");
   if (head.branch !== null && !head.detached) {
     text.append(el("span", "repo-local-branch", head.branch), " ");
@@ -188,11 +196,7 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   head.append(icon("chevronRight"));
   row.append(head, remoteLine(repo), localLine(repo));
   row.addEventListener("click", () => {
-    if (expanded.has(repo.path)) {
-      expanded.delete(repo.path);
-    } else {
-      expanded.add(repo.path);
-    }
+    toggleMember(expanded, repo.path);
     item.replaceWith(repoItem(repo, showPath));
   });
 
@@ -232,11 +236,7 @@ function folderItem(node: FolderNode, forceOpen: boolean): HTMLElement {
     folderCounts(node),
   );
   row.addEventListener("click", () => {
-    if (collapsedFolders.has(node.id)) {
-      collapsedFolders.delete(node.id);
-    } else {
-      collapsedFolders.add(node.id);
-    }
+    toggleMember(collapsedFolders, node.id);
     item.replaceWith(folderItem(node, forceOpen));
   });
 
@@ -255,15 +255,6 @@ function treeItem(node: TreeNode, forceOpen: boolean): HTMLElement {
   return node.kind === "repo"
     ? repoItem(node.repo, false)
     : folderItem(node, forceOpen);
-}
-
-function emptyState(message: string, extra?: HTMLElement): HTMLElement {
-  const box = el("div", "empty-state");
-  box.append(el("p", "empty-text", message));
-  if (extra) {
-    box.append(extra);
-  }
-  return box;
 }
 
 export function createListView(
@@ -299,13 +290,16 @@ export function createListView(
   viewToggle.append(listButton, treeButton);
 
   const sortControl = el("label", "sort-control");
-  const sortSelect = el("select", "sort-select");
-  for (const mode of REPO_SORTS) {
-    const option = el("option", "sort-option", t(sortLabels[mode]));
-    option.value = mode;
-    sortSelect.append(option);
-  }
-  sortSelect.value = repoSort;
+  const sortSelect = selectControl(
+    REPO_SORTS.map((mode) => ({ value: mode, label: t(sortLabels[mode]) })),
+    repoSort,
+    (mode) => {
+      repoSort = mode;
+      saveRepoSort(repoSort);
+      renderBody();
+      body.scrollTop = 0;
+    },
+  );
   sortControl.append(el("span", "sort-label", t("sortLabel")), sortSelect);
   toolbar.append(sortControl, viewToggle);
 
@@ -346,9 +340,7 @@ export function createListView(
         return;
       }
       case "checking": {
-        const spinner = el("span", "spinner");
-        spinner.setAttribute("aria-hidden", "true");
-        body.append(emptyState(t("checking"), spinner));
+        body.append(emptyState(t("checking"), spinner()));
         return;
       }
       case "noRepos":
@@ -381,14 +373,6 @@ export function createListView(
     renderBody();
     body.scrollTop = 0;
   };
-  sortSelect.addEventListener("change", () => {
-    repoSort = parseRepoSort(sortSelect.value);
-    saveRepoSort(repoSort);
-    // A focused select would swallow the single-key shortcuts.
-    sortSelect.blur();
-    renderBody();
-    body.scrollTop = 0;
-  });
   listButton.addEventListener("click", () => setViewMode("list"));
   treeButton.addEventListener("click", () => setViewMode("tree"));
 
