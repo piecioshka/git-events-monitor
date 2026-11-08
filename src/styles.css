@@ -192,8 +192,15 @@ button {
   background: var(--surface);
 }
 
+.topbar-logo {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+}
+
 .topbar-title {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -206,6 +213,7 @@ button {
 .topbar-actions {
   display: flex;
   flex: none;
+  margin-left: auto;
   align-items: center;
   gap: 2px;
 }

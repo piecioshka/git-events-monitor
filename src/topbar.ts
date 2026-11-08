@@ -1,3 +1,4 @@
+import appIconUrl from "../src-tauri/icons/source.svg";
 import { el, iconButton } from "./dom";
 import { t } from "./i18n";
 import { icon } from "./icons";
@@ -17,13 +18,17 @@ export interface Topbar {
   setChecking(checking: boolean): void;
 }
 
-/** Check now and title on the left; home, events, SSH keys and settings on the right; language and theme live in Settings. */
+/** App icon, title and check now on the left; home, events, SSH keys and settings on the right; language and theme live in Settings. */
 export function createTopbar(
   checking: boolean,
   activeView: TopbarView,
   handlers: TopbarHandlers,
 ): Topbar {
   const header = el("header", "topbar");
+  const logo = document.createElement("img");
+  logo.className = "topbar-logo";
+  logo.src = appIconUrl;
+  logo.alt = "";
   const title = el("h1", "topbar-title", t("appName"));
 
   const actions = el("div", "topbar-actions");
@@ -51,7 +56,7 @@ export function createTopbar(
   settings.addEventListener("click", handlers.openSettings);
 
   actions.append(home, events, ssh, settings);
-  header.append(check, title, actions);
+  header.append(logo, title, check, actions);
 
   const setChecking = (value: boolean): void => {
     check.classList.toggle("is-spinning", value);
