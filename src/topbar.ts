@@ -18,7 +18,7 @@ export interface Topbar {
   setChecking(checking: boolean): void;
 }
 
-/** App icon, title and check now on the left; home, events, SSH keys and settings on the right; language and theme live in Settings. */
+/** App icon, title and check now on the left; home, events, SSH keys and settings on the right. */
 export function createTopbar(
   checking: boolean,
   activeView: TopbarView,

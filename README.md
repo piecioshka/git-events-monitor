@@ -28,20 +28,17 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 - 📜 One feed of every event from all your repositories _(grouped by day, color-coded, filterable by event type)_
 - 🌳 List or folder tree, sorted your way _(problems first, newest commit, name, or most commits to pull)_
 - 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
-- 🌓 Light and dark theme, English and Polish
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 
 ## Screenshots 📸
 
 | Details of a repository | Settings |
 | --- | --- |
-| ![Repository details](screenshots/details-light.png) | ![Settings](screenshots/settings-dark.png) |
-| **Polish interface** | **Keyboard shortcuts** |
-| ![Polish interface](screenshots/list-pl-dark.png) | ![Cheat sheet](screenshots/cheatsheet-light.png) |
-| **SSH keys** | **Tree view** |
-| ![SSH keys](screenshots/ssh-light.png) | ![Tree view](screenshots/tree-light.png) |
-| **Events** | **Dark theme** |
-| ![Events](screenshots/events-light.png) | ![Dark theme](screenshots/list-dark.png) |
+| ![Repository details](screenshots/details-dark.png) | ![Settings](screenshots/settings-dark.png) |
+| **Keyboard shortcuts** | **SSH keys** |
+| ![Cheat sheet](screenshots/cheatsheet-dark.png) | ![SSH keys](screenshots/ssh-dark.png) |
+| **Tree view** | **Events** |
+| ![Tree view](screenshots/tree-dark.png) | ![Events](screenshots/events-dark.png) |
 
 ## How it works 🔍
 

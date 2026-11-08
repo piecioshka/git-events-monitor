@@ -1,4 +1,4 @@
-import type { AppInfo, Language, Settings, Theme } from "../api";
+import type { AppInfo, Settings } from "../api";
 import { el, iconButton } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -14,7 +14,6 @@ import {
 export interface SettingsViewDeps {
   settings: Settings;
   appInfo: AppInfo;
-  theme: Theme;
   saveError: string | null;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
@@ -130,71 +129,6 @@ function intervalRow(deps: SettingsViewDeps): HTMLElement {
   return row;
 }
 
-function choiceButton(
-  className: string,
-  label: string,
-  content: SVGElement | string,
-  pressed: boolean,
-  onSelect: () => void,
-): HTMLButtonElement {
-  const button = iconButton(`choice-button ${className}`, label, content);
-  button.setAttribute("aria-pressed", String(pressed));
-  button.addEventListener("click", () => {
-    if (!pressed) {
-      onSelect();
-    }
-  });
-  return button;
-}
-
-function languageSection(deps: SettingsViewDeps): HTMLElement {
-  const group = el("div", "choice-group");
-  const options: ReadonlyArray<{
-    lang: Language;
-    flag: string;
-    label: MessageKey;
-  }> = [
-    { lang: "en", flag: "🇬🇧", label: "languageEnglish" },
-    { lang: "pl", flag: "🇵🇱", label: "languagePolish" },
-  ];
-  for (const option of options) {
-    group.append(
-      choiceButton(
-        "flag-choice",
-        t(option.label),
-        option.flag,
-        deps.settings.language === option.lang,
-        () => deps.save((current) => ({ ...current, language: option.lang })),
-      ),
-    );
-  }
-  return section("sectionLanguage", group);
-}
-
-function themeSection(deps: SettingsViewDeps): HTMLElement {
-  const group = el("div", "choice-group");
-  const options: ReadonlyArray<{
-    theme: Theme;
-    icon: "sun" | "moon";
-    label: MessageKey;
-  }> = [
-    { theme: "light", icon: "sun", label: "themeLight" },
-    { theme: "dark", icon: "moon", label: "themeDark" },
-  ];
-  for (const option of options) {
-    group.append(
-      choiceButton(
-        "theme-choice",
-        t(option.label),
-        icon(option.icon),
-        deps.theme === option.theme,
-        () => deps.save((current) => ({ ...current, theme: option.theme })),
-      ),
-    );
-  }
-  return section("sectionTheme", group);
-}
-
 function aboutRow(label: MessageKey, value: string): HTMLElement {
   const row = el("div", "settings-row about-row");
   row.append(
@@ -243,8 +177,6 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "trayVisible", "trayVisible"),
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
     ),
-    languageSection(deps),
-    themeSection(deps),
     aboutSection(deps.appInfo),
   );
   view.append(header, body);

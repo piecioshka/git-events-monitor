@@ -1,4 +1,3 @@
-use crate::model::Language;
 use std::time::{Duration, Instant};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
@@ -22,40 +21,12 @@ pub const SHOW_GRACE: Duration = Duration::from_millis(500);
 /// clicking the icon of an open window first blurs (hides) it, then clicks.
 pub const REOPEN_DEBOUNCE: Duration = Duration::from_millis(300);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MenuLabels {
-    pub open: &'static str,
-    pub check_now: &'static str,
-    pub settings: &'static str,
-    pub quit: &'static str,
-}
-
-pub fn menu_labels(lang: Language) -> MenuLabels {
-    match lang {
-        Language::En => MenuLabels {
-            open: "Open",
-            check_now: "Check now",
-            settings: "Settings",
-            quit: "Quit",
-        },
-        Language::Pl => MenuLabels {
-            open: "Otwórz",
-            check_now: "Sprawdź teraz",
-            settings: "Ustawienia",
-            quit: "Zakończ",
-        },
-    }
-}
-
 /// Tray tooltip, with the number of unreachable repos when there are any.
-pub fn tooltip(lang: Language, unreachable: usize) -> String {
+pub fn tooltip(unreachable: usize) -> String {
     if unreachable == 0 {
         return APP_NAME.to_string();
     }
-    match lang {
-        Language::En => format!("{APP_NAME} - {unreachable} unreachable"),
-        Language::Pl => format!("{APP_NAME} - niedostępne: {unreachable}"),
-    }
+    format!("{APP_NAME} - {unreachable} unreachable")
 }
 
 /// Whether a blur event should hide the window.
@@ -77,37 +48,26 @@ pub fn should_show_on_click(hidden_by_blur_at: Option<Instant>, now: Instant) ->
     }
 }
 
-fn build_menu(app: &AppHandle, lang: Language) -> tauri::Result<Menu<Wry>> {
-    let l = menu_labels(lang);
-    let open = MenuItem::with_id(app, MENU_OPEN, l.open, true, None::<&str>)?;
-    let check = MenuItem::with_id(app, MENU_CHECK_NOW, l.check_now, true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, MENU_SETTINGS, l.settings, true, None::<&str>)?;
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let open = MenuItem::with_id(app, MENU_OPEN, "Open", true, None::<&str>)?;
+    let check = MenuItem::with_id(app, MENU_CHECK_NOW, "Check now", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, MENU_SETTINGS, "Settings", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, MENU_QUIT, l.quit, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
     Menu::with_items(app, &[&open, &check, &settings, &separator, &quit])
 }
 
-pub fn create(app: &AppHandle, lang: Language) -> tauri::Result<TrayIcon> {
+pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
     let icon = Image::from_bytes(include_bytes!("../icons/tray.png"))?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .icon_as_template(true)
         .tooltip(APP_NAME)
-        .menu(&build_menu(app, lang)?)
+        .menu(&build_menu(app)?)
         .show_menu_on_left_click(false)
         .on_menu_event(on_menu_event)
         .on_tray_icon_event(on_tray_icon_event)
         .build(app)
-}
-
-/// Rebuilds the tray menu with labels in the given language.
-pub fn set_language(app: &AppHandle, lang: Language) {
-    let Some(tray) = app.tray_by_id(TRAY_ID) else {
-        return;
-    };
-    if let Ok(menu) = build_menu(app, lang) {
-        let _ = tray.set_menu(Some(menu));
-    }
 }
 
 pub fn set_tooltip(app: &AppHandle, text: &str) {
@@ -215,29 +175,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn menu_labels_follow_language() {
-        assert_eq!(menu_labels(Language::En).open, "Open");
-        assert_eq!(menu_labels(Language::En).check_now, "Check now");
-        assert_eq!(menu_labels(Language::En).settings, "Settings");
-        assert_eq!(menu_labels(Language::En).quit, "Quit");
-        let pl = menu_labels(Language::Pl);
-        assert_eq!(pl.open, "Otwórz");
-        assert_eq!(pl.check_now, "Sprawdź teraz");
-        assert_eq!(pl.settings, "Ustawienia");
-        assert_eq!(pl.quit, "Zakończ");
-    }
-
-    #[test]
     fn tooltip_shows_unreachable_count() {
-        assert_eq!(tooltip(Language::En, 0), "Git Events Monitor");
-        assert_eq!(
-            tooltip(Language::En, 3),
-            "Git Events Monitor - 3 unreachable"
-        );
-        assert_eq!(
-            tooltip(Language::Pl, 2),
-            "Git Events Monitor - niedostępne: 2"
-        );
+        assert_eq!(tooltip(0), "Git Events Monitor");
+        assert_eq!(tooltip(3), "Git Events Monitor - 3 unreachable");
     }
 
     #[test]

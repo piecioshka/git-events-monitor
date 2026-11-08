@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AgentKey, IdentityFile } from "./api";
-import { setLanguage } from "./i18n";
 import {
   agentKeyText,
   hostTarget,
@@ -20,8 +19,6 @@ function file(overrides: Partial<IdentityFile>): IdentityFile {
     ...overrides,
   };
 }
-
-afterEach(() => setLanguage("en"));
 
 describe("identityStatus", () => {
   it("tells apart in agent, not in agent and missing", () => {
@@ -112,14 +109,5 @@ describe("usedByLabel", () => {
   it("uses English singular and plural", () => {
     expect(usedByLabel(1)).toBe("Used by 1 repository");
     expect(usedByLabel(3)).toBe("Used by 3 repositories");
-  });
-
-  it("uses Polish plural forms", () => {
-    setLanguage("pl");
-    expect(usedByLabel(1)).toBe("Używany przez 1 repozytorium");
-    expect(usedByLabel(3)).toBe("Używany przez 3 repozytoria");
-    expect(usedByLabel(5)).toBe("Używany przez 5 repozytoriów");
-    expect(usedByLabel(12)).toBe("Używany przez 12 repozytoriów");
-    expect(usedByLabel(22)).toBe("Używany przez 22 repozytoria");
   });
 });

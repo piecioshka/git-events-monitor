@@ -40,8 +40,8 @@ Frontend (`src/`, vanilla TypeScript):
 - `main.ts` - app state, routing (`#/` repositories, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
 - `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
 - `views/list.ts`, `views/events.ts`, `views/ssh.ts`, `views/settings.ts` - the views; `list-model.ts`, `tree-model.ts`, `events-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic (`tree-model.ts` groups repositories by folder for the tree view); `list-prefs.ts` remembers the list or tree choice and the sort order in `localStorage`; the SSH keys view opens from the key button in the topbar (`topbar.ts`).
-- `topbar.ts` - the top bar: title, check now and settings. Language and theme are switched only in Settings.
-- `i18n.ts`, `format.ts`, `theme.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
+- `topbar.ts` - the top bar: title, check now and settings.
+- `i18n.ts`, `format.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
 
 ## How checking works
 
@@ -81,5 +81,5 @@ It reads remotes with `git remote`, then runs `ssh -G`, `ssh-add -l` and `ssh-ke
 
 Settings and state live in `~/Library/Application Support/com.piecioshka.git-events-monitor`:
 
-- `settings.json` - workspaces, interval, switches, language, theme
+- `settings.json` - workspaces, interval, switches
 - `state.json` - last known refs, events and last fetch time per repository

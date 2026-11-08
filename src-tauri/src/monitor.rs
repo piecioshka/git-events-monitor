@@ -246,8 +246,7 @@ impl Monitor {
                     let new_events = to_events(&found.path, &changes, now).await;
                     if !new_events.is_empty() {
                         if settings.notifications_enabled {
-                            let (title, body) =
-                                summarize(&found.name, &new_events, settings.language);
+                            let (title, body) = summarize(&found.name, &new_events);
                             notifier.notify(&title, &body);
                         }
                         let mut merged: Vec<RepoEvent> = new_events;
@@ -303,7 +302,6 @@ fn path_key(found: &FoundRepo) -> String {
 mod tests {
     use super::*;
     use crate::git::test_support::*;
-    use crate::model::Language;
     use std::sync::Mutex;
 
     #[derive(Default)]
@@ -320,7 +318,6 @@ mod tests {
     fn settings_for(ws: &std::path::Path) -> Settings {
         Settings {
             workspaces: vec![ws.to_string_lossy().into_owned()],
-            language: Language::En,
             ..Settings::default()
         }
     }

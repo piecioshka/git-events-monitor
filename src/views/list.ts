@@ -43,7 +43,7 @@ export interface ListView {
   clearFilter(): boolean;
 }
 
-// Survives re-renders (language or theme switch, coming back from settings).
+// Survives re-renders (a new snapshot, coming back from settings).
 let filterText = "";
 const expanded = new Set<string>();
 const collapsedFolders = new Set<string>();

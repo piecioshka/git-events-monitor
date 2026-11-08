@@ -4,20 +4,6 @@ use std::collections::BTreeMap;
 /// Full refname -> sha.
 pub type RefMap = BTreeMap<String, String>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Language {
-    En,
-    Pl,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Theme {
-    Light,
-    Dark,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -27,8 +13,6 @@ pub struct Settings {
     pub notifications_enabled: bool,
     pub tray_visible: bool,
     pub launch_at_login: bool,
-    pub language: Language,
-    pub theme: Option<Theme>,
 }
 
 impl Default for Settings {
@@ -40,8 +24,6 @@ impl Default for Settings {
             notifications_enabled: true,
             tray_visible: true,
             launch_at_login: true,
-            language: Language::En,
-            theme: None,
         }
     }
 }
@@ -185,8 +167,6 @@ mod tests {
         assert!(s.notifications_enabled);
         assert!(s.tray_visible);
         assert!(s.launch_at_login);
-        assert_eq!(s.language, Language::En);
-        assert_eq!(s.theme, None);
         assert!(s.workspaces.is_empty());
         assert_eq!(
             serde_json::to_value(Settings::default()).unwrap()["intervalMinutes"],

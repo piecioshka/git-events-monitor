@@ -1,5 +1,5 @@
 use crate::git::{count_commits, is_ancestor};
-use crate::model::{EventKind, Language, RefMap, RepoEvent};
+use crate::model::{EventKind, RefMap, RepoEvent};
 use std::path::Path;
 
 const MAX_PARTS: usize = 4;
@@ -117,58 +117,28 @@ pub async fn to_events(repo: &Path, changes: &[RefChange], now: i64) -> Vec<Repo
     events
 }
 
-fn polish_commits(n: u32) -> String {
-    let last_two = n % 100;
-    let last = n % 10;
-    if n == 1 {
-        "1 nowy commit".to_string()
-    } else if (2..=4).contains(&last) && !(12..=14).contains(&last_two) {
-        format!("{n} nowe commity")
-    } else {
-        format!("{n} nowych commitów")
-    }
-}
-
-fn describe(event: &RepoEvent, lang: Language) -> String {
+fn describe(event: &RepoEvent) -> String {
     let b = &event.ref_name;
-    match (event.kind, lang) {
-        (EventKind::NewCommits, Language::En) => match event.count {
+    match event.kind {
+        EventKind::NewCommits => match event.count {
             Some(1) => format!("1 new commit on {b}"),
             Some(n) => format!("{n} new commits on {b}"),
             None => format!("new commits on {b}"),
         },
-        (EventKind::NewCommits, Language::Pl) => match event.count {
-            Some(n) => format!("{} na {b}", polish_commits(n)),
-            None => format!("nowe commity na {b}"),
-        },
-        (EventKind::ForcePush, Language::En) => format!("force push on {b}"),
-        (EventKind::ForcePush, Language::Pl) => format!("force push na {b}"),
-        (EventKind::NewBranch, Language::En) => format!("new branch {b}"),
-        (EventKind::NewBranch, Language::Pl) => format!("nowa gałąź {b}"),
-        (EventKind::DeletedBranch, Language::En) => format!("deleted branch {b}"),
-        (EventKind::DeletedBranch, Language::Pl) => format!("usunięta gałąź {b}"),
-        (EventKind::NewTag, Language::En) => format!("new tag {b}"),
-        (EventKind::NewTag, Language::Pl) => format!("nowy tag {b}"),
-        (EventKind::DeletedTag, Language::En) => format!("deleted tag {b}"),
-        (EventKind::DeletedTag, Language::Pl) => format!("usunięty tag {b}"),
-        (EventKind::MovedTag, Language::En) => format!("moved tag {b}"),
-        (EventKind::MovedTag, Language::Pl) => format!("przesunięty tag {b}"),
+        EventKind::ForcePush => format!("force push on {b}"),
+        EventKind::NewBranch => format!("new branch {b}"),
+        EventKind::DeletedBranch => format!("deleted branch {b}"),
+        EventKind::NewTag => format!("new tag {b}"),
+        EventKind::DeletedTag => format!("deleted tag {b}"),
+        EventKind::MovedTag => format!("moved tag {b}"),
     }
 }
 
 /// Notification text: title is the repo name, body lists up to 4 events.
-pub fn summarize(repo_name: &str, events: &[RepoEvent], lang: Language) -> (String, String) {
-    let mut parts: Vec<String> = events
-        .iter()
-        .take(MAX_PARTS)
-        .map(|e| describe(e, lang))
-        .collect();
+pub fn summarize(repo_name: &str, events: &[RepoEvent]) -> (String, String) {
+    let mut parts: Vec<String> = events.iter().take(MAX_PARTS).map(describe).collect();
     if events.len() > MAX_PARTS {
-        let rest = events.len() - MAX_PARTS;
-        parts.push(match lang {
-            Language::En => format!("+{rest} more"),
-            Language::Pl => format!("+{rest} więcej"),
-        });
+        parts.push(format!("+{} more", events.len() - MAX_PARTS));
     }
     (repo_name.to_string(), parts.join(", "))
 }
@@ -238,34 +208,11 @@ mod tests {
             ev(EventKind::NewCommits, "origin/main", Some(3)),
             ev(EventKind::NewTag, "v1.2", None),
         ];
-        let (title, body) = summarize("repo", &events, Language::En);
+        let (title, body) = summarize("repo", &events);
         assert_eq!(title, "repo");
         assert_eq!(body, "3 new commits on origin/main, new tag v1.2");
-        let (_, one) = summarize(
-            "r",
-            &[ev(EventKind::NewCommits, "origin/main", Some(1))],
-            Language::En,
-        );
+        let (_, one) = summarize("r", &[ev(EventKind::NewCommits, "origin/main", Some(1))]);
         assert_eq!(one, "1 new commit on origin/main");
-    }
-
-    #[test]
-    fn summarize_pl_plurals() {
-        let expected = [
-            (1, "1 nowy commit na origin/main"),
-            (3, "3 nowe commity na origin/main"),
-            (5, "5 nowych commitów na origin/main"),
-            (12, "12 nowych commitów na origin/main"),
-            (22, "22 nowe commity na origin/main"),
-        ];
-        for (n, text) in expected {
-            let (_, body) = summarize(
-                "r",
-                &[ev(EventKind::NewCommits, "origin/main", Some(n))],
-                Language::Pl,
-            );
-            assert_eq!(body, text);
-        }
     }
 
     #[test]
@@ -274,10 +221,8 @@ mod tests {
             ev(EventKind::MovedTag, "v1", None),
             ev(EventKind::NewCommits, "origin/main", None),
         ];
-        let (_, en) = summarize("r", &events, Language::En);
+        let (_, en) = summarize("r", &events);
         assert_eq!(en, "moved tag v1, new commits on origin/main");
-        let (_, pl) = summarize("r", &events, Language::Pl);
-        assert_eq!(pl, "przesunięty tag v1, nowe commity na origin/main");
     }
 
     #[tokio::test]
@@ -309,17 +254,17 @@ mod tests {
     }
 
     #[test]
-    fn summarize_pl_other_kinds() {
+    fn summarize_other_kinds() {
         let events = [
             ev(EventKind::ForcePush, "origin/x", None),
             ev(EventKind::NewBranch, "origin/y", None),
             ev(EventKind::DeletedBranch, "origin/z", None),
             ev(EventKind::DeletedTag, "v0", None),
         ];
-        let (_, body) = summarize("r", &events, Language::Pl);
+        let (_, body) = summarize("r", &events);
         assert_eq!(
             body,
-            "force push na origin/x, nowa gałąź origin/y, usunięta gałąź origin/z, usunięty tag v0"
+            "force push on origin/x, new branch origin/y, deleted branch origin/z, deleted tag v0"
         );
     }
 
@@ -328,13 +273,11 @@ mod tests {
         let events: Vec<_> = (0..6)
             .map(|i| ev(EventKind::NewBranch, &format!("origin/b{i}"), None))
             .collect();
-        let (_, en) = summarize("r", &events, Language::En);
+        let (_, en) = summarize("r", &events);
         assert_eq!(
             en,
             "new branch origin/b0, new branch origin/b1, new branch origin/b2, new branch origin/b3, +2 more"
         );
-        let (_, pl) = summarize("r", &events, Language::Pl);
-        assert!(pl.ends_with(", +2 więcej"));
     }
 
     #[tokio::test]

@@ -6,9 +6,7 @@ import {
   type Settings,
   type Snapshot,
 } from "./api";
-import { setLanguage } from "./i18n";
 import { installShortcuts } from "./shortcuts";
-import { applyTheme, currentTheme, onSystemThemeChange } from "./theme";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
 import { createTopbar, type Topbar } from "./topbar";
 import { createListView, type ListView } from "./views/list";
@@ -97,12 +95,6 @@ function refresh(app: App): void {
   void app.backend.checkNow();
 }
 
-function applySettings(settings: Settings): void {
-  setLanguage(settings.language);
-  document.documentElement.lang = settings.language;
-  applyTheme(settings.theme);
-}
-
 async function save(
   app: App,
   update: (current: Settings) => Settings,
@@ -114,7 +106,6 @@ async function save(
   }
   app.settings = result.value;
   app.saveError = result.error;
-  applySettings(app.settings);
   render(app);
 }
 
@@ -182,7 +173,6 @@ function render(app: App): void {
     view = createSettingsView({
       settings: app.settings,
       appInfo: app.appInfo,
-      theme: currentTheme(),
       saveError: app.saveError,
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
@@ -264,7 +254,6 @@ async function start(root: HTMLElement): Promise<void> {
     // An event raced the first fetch; read the state again to be sure.
     ready.snapshot = await backend.getSnapshot();
   }
-  applySettings(settings);
   render(ready);
 
   window.addEventListener("hashchange", () => {
@@ -272,7 +261,6 @@ async function start(root: HTMLElement): Promise<void> {
       render(ready);
     }
   });
-  onSystemThemeChange(() => render(ready));
   await backend.onNavigate((route) => {
     if (route === "settings") {
       navigate(ready, "settings");
@@ -292,9 +280,6 @@ async function start(root: HTMLElement): Promise<void> {
     escape: () => escape(ready),
   });
 }
-
-// Follow the system appearance until the stored settings arrive.
-applyTheme(null);
 
 const root = document.querySelector<HTMLElement>("#app");
 if (root) {

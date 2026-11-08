@@ -4,39 +4,6 @@
   --topbar-height: 40px;
   --radius: 6px;
   --gutter: 12px;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --event-commits: #0a62d0;
-  --event-force: #a51d16;
-  --event-new-branch: #18702f;
-  --event-deleted-branch: #a34a00;
-  --event-new-tag: #6b3fc4;
-  --event-moved-tag: #8a5a00;
-  --event-deleted-tag: #636366;
-  --warning-text: #8a5a00;
-  --warning-bg: #fdf3dc;
-  --ok-bg: #e6f4ea;
-  --bg: #f5f5f7;
-  --surface: #ffffff;
-  --surface-hover: #ececef;
-  --text: #1d1d1f;
-  --muted: #636366;
-  --separator: #dcdce0;
-  --border: #c7c7cc;
-  --accent: #0a62d0;
-  --accent-text: #ffffff;
-  --ok: #1f8a3b;
-  --error: #c01f17;
-  --error-text: #a51d16;
-  --error-bg: #fbeceb;
-  --none: #8e8e93;
-  --kbd-bg: #ffffff;
-  --backdrop: rgb(0 0 0 / 0.25);
-}
-
-:root[data-theme="dark"] {
   color-scheme: dark;
   --event-commits: #4a9dff;
   --event-force: #ff8a84;
@@ -1186,27 +1153,6 @@ button {
 
 .workspace-remove:hover {
   color: var(--error-text);
-}
-
-.choice-group {
-  display: flex;
-  gap: 6px;
-}
-
-.choice-button {
-  width: 36px;
-  height: 30px;
-  border: 1px solid transparent;
-}
-
-.choice-button[aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: none;
-}
-
-.flag-choice {
-  font-size: 17px;
-  line-height: 1;
 }
 
 /* Cheatsheet */

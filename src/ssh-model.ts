@@ -1,5 +1,5 @@
 import type { AgentKey, IdentityFile, SshHost } from "./api";
-import { getLanguage, polishPlural, t } from "./i18n";
+import { t } from "./i18n";
 
 export type IdentityStatus = "inAgent" | "notInAgent" | "missing";
 
@@ -43,9 +43,6 @@ export function hostTarget(host: Pick<SshHost, "hostname" | "user">): string {
 }
 
 function repositoryNoun(count: number): string {
-  if (getLanguage() === "pl") {
-    return polishPlural(count, "repozytorium", "repozytoria", "repozytoriów");
-  }
   return count === 1 ? "repository" : "repositories";
 }
 

@@ -158,7 +158,6 @@ pub fn timer_interval(settings: &Settings) -> Option<Duration> {
 struct SettingsChanges {
     timer: bool,
     workspaces: bool,
-    language: bool,
     autostart: bool,
     tray_visible: bool,
 }
@@ -168,7 +167,6 @@ fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
         timer: old.interval_minutes != new.interval_minutes
             || old.background_enabled != new.background_enabled,
         workspaces: old.workspaces != new.workspaces,
-        language: old.language != new.language,
         autostart: old.launch_at_login != new.launch_at_login,
         tray_visible: old.tray_visible != new.tray_visible,
     }
@@ -233,7 +231,7 @@ fn refresh_tooltip(app: &AppHandle) {
         .iter()
         .filter(|r| r.error.is_some())
         .count();
-    tray::set_tooltip(app, &tray::tooltip(ctx.settings().language, unreachable));
+    tray::set_tooltip(app, &tray::tooltip(unreachable));
 }
 
 /// Starts a check in the background; if one is running, it is re-run once after.
@@ -286,10 +284,6 @@ fn save_settings(
         // keeps the resulting blur from hiding the settings window.
         ctx.mark_shown();
         tray::apply_visibility(&app, new.tray_visible);
-    }
-    if changes.language {
-        tray::set_language(&app, new.language);
-        refresh_tooltip(&app);
     }
     if changes.autostart {
         sync_autostart(&app, new.launch_at_login);
@@ -387,7 +381,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let state = store::load_state(&dir);
     app.manage(AppCtx::new(dir, settings.clone(), state));
 
-    tray::create(&handle, settings.language)?;
+    tray::create(&handle)?;
     tray::apply_visibility(&handle, settings.tray_visible);
     if let Some(window) = app.get_webview_window(tray::WINDOW_LABEL) {
         let events_handle = handle.clone();
@@ -483,7 +477,6 @@ mod tests {
         let new = Settings {
             workspaces: vec!["/w".into()],
             interval_minutes: 10,
-            language: model::Language::Pl,
             launch_at_login: false,
             ..Settings::default()
         };
@@ -492,7 +485,6 @@ mod tests {
             SettingsChanges {
                 timer: true,
                 workspaces: true,
-                language: true,
                 autostart: true,
                 tray_visible: false,
             }
@@ -502,13 +494,5 @@ mod tests {
             ..Settings::default()
         };
         assert!(settings_changes(&old, &tray_off).tray_visible);
-        let theme_only = Settings {
-            theme: Some(model::Theme::Dark),
-            ..Settings::default()
-        };
-        assert_eq!(
-            settings_changes(&old, &theme_only),
-            SettingsChanges::default()
-        );
     }
 }

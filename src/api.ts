@@ -4,9 +4,6 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 // Types mirror src-tauri/src/model.rs (serde camelCase).
 
-export type Language = "en" | "pl";
-export type Theme = "light" | "dark";
-
 export interface Settings {
   workspaces: string[];
   intervalMinutes: number;
@@ -14,8 +11,6 @@ export interface Settings {
   notificationsEnabled: boolean;
   trayVisible: boolean;
   launchAtLogin: boolean;
-  language: Language;
-  theme: Theme | null;
 }
 
 export type EventKind =
