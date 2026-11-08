@@ -87,9 +87,9 @@ describe("buildTree", () => {
     ]);
   });
 
-  it("keeps workspaces apart, in order of first appearance", () => {
+  it("keeps workspaces apart, sorted by name", () => {
     const tree = buildTree([repo("/w/b", "x/one"), repo("/w/a", "y/two")]);
-    expect(tree.map((node) => folder(node).label)).toEqual(["b/x", "a/y"]);
+    expect(tree.map((node) => folder(node).label)).toEqual(["a/y", "b/x"]);
   });
 
   it("shows a workspace that is itself a repository as a repository", () => {
@@ -121,20 +121,5 @@ describe("buildTree", () => {
     ]);
     expect(folder(first[0]).id).toBe(folder(second[0]).id);
     expect(folder(folder(first[0]).children[0]).id).toBe("/w/work/a");
-  });
-});
-
-describe("buildTree workspace order", () => {
-  const repos = [repo("/b", "one"), repo("/a", "two"), repo("/c", "three")];
-  const roots = (workspaces?: string[]): string[] =>
-    buildTree(repos, undefined, workspaces).map((node) => folder(node).id);
-
-  it("follows the configured order and puts unknown workspaces last", () => {
-    expect(roots(["/a", "/b", "/c"])).toEqual(["/a", "/b", "/c"]);
-    expect(roots(["/c", "/a"])).toEqual(["/c", "/a", "/b"]);
-  });
-
-  it("keeps the order of appearance without a configured order", () => {
-    expect(roots()).toEqual(["/b", "/a", "/c"]);
   });
 });

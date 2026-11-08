@@ -87,8 +87,6 @@ const en = {
   sectionWorkspaces: "Workspaces",
   workspacesHint: "Folders scanned for git repositories.",
   removeWorkspace: "Remove {path}",
-  moveWorkspaceUp: "Move {path} up",
-  moveWorkspaceDown: "Move {path} down",
   sectionChecking: "Checking",
   backgroundEnabled: "Check in the background",
   interval: "Every",

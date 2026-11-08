@@ -17,20 +17,9 @@ export function addWorkspaces(
   return [...new Set([...current, ...added])];
 }
 
-/** Moves a workspace by `offset` places; a move past either end changes nothing. */
-export function moveWorkspace(
-  current: readonly string[],
-  path: string,
-  offset: number,
-): string[] {
-  const from = current.indexOf(path);
-  const to = from + offset;
-  if (from === -1 || to < 0 || to >= current.length) {
-    return [...current];
-  }
-  const moved = current.filter((workspace) => workspace !== path);
-  moved.splice(to, 0, path);
-  return moved;
+/** Workspaces are always listed by name. */
+export function sortWorkspaces(current: readonly string[]): string[] {
+  return [...current].sort((a, b) => a.localeCompare(b));
 }
 
 export function removeWorkspace(

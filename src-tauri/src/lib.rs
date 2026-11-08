@@ -165,20 +165,11 @@ struct SettingsChanges {
     window_width: bool,
 }
 
-/// The order only affects how they are shown, so a reorder needs no new check.
-fn same_workspaces(a: &[String], b: &[String]) -> bool {
-    let mut a = a.to_vec();
-    let mut b = b.to_vec();
-    a.sort();
-    b.sort();
-    a == b
-}
-
 fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
     SettingsChanges {
         timer: old.interval_minutes != new.interval_minutes
             || old.background_enabled != new.background_enabled,
-        workspaces: !same_workspaces(&old.workspaces, &new.workspaces),
+        workspaces: old.workspaces != new.workspaces,
         autostart: old.launch_at_login != new.launch_at_login,
         tray_visible: old.tray_visible != new.tray_visible,
         window_width: old.window_width != new.window_width,
@@ -592,15 +583,6 @@ mod tests {
                 window_width: false,
             }
         );
-        let two = Settings {
-            workspaces: vec!["/a".into(), "/b".into()],
-            ..Settings::default()
-        };
-        let reordered = Settings {
-            workspaces: vec!["/b".into(), "/a".into()],
-            ..Settings::default()
-        };
-        assert!(!settings_changes(&two, &reordered).workspaces);
         let wider = Settings {
             window_width: model::WindowWidth::Wide,
             ..Settings::default()
