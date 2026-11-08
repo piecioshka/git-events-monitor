@@ -1,10 +1,19 @@
 # Git Events Monitor 🛰️
 
 <!-- prettier-ignore-start -->
-[![CI](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml)
-![macOS](https://img.shields.io/badge/platform-macOS-111827)
-![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB)
-[![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b)](https://piecioshka.mit-license.org)
+
+[![github-ci](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml)
+![version](https://img.shields.io/badge/version-0.1.0-orange.svg)
+[![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#install-)
+[![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
+![rust](https://img.shields.io/badge/Rust-2021-b7410e.svg?logo=rust&logoColor=white)
+![typescript](https://img.shields.io/badge/TypeScript-7-3178c6.svg?logo=typescript&logoColor=white)
+![vitest](https://img.shields.io/badge/tested%20with-Vitest-6e9f18.svg?logo=vitest&logoColor=white)
+![prettier](https://img.shields.io/badge/code%20style-Prettier-f7b93e.svg?logo=prettier&logoColor=black)
+[![conventional commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196.svg?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+[![Menu bar](https://img.shields.io/badge/lives%20in-menu%20bar-blue)](#features-)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://piecioshka.mit-license.org)
+
 <!-- prettier-ignore-end -->
 
 > Know the moment your remotes move. It fetches on its own and pulls only when you ask.
