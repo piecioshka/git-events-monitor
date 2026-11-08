@@ -25,11 +25,13 @@ In the background it only fetches, so your working trees and local branches stay
 - 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, read-only)_
 - 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits and untracked files)_
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
-- 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
-- 📜 One feed of every event from all your repositories _(grouped by day, color-coded, filterable by event type)_
+- 🪶 Lightweight _(about 13 MB, built with Tauri and Rust, no Electron)_
+- 📜 One feed of every event from all your repositories _(grouped into collapsible days, color-coded, filterable by event type)_
 - 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
+- ↔️ Three window widths _(narrow, medium or wide, with labels next to the toolbar icons)_
+- 🧹 Clean uninstall from Settings _(removes the app and all its data, never your repositories or SSH keys)_
 
 ## Screenshots 📸
 
@@ -47,6 +49,7 @@ In the background it only fetches, so your working trees and local branches stay
 2. Every few minutes the app walks them, finds Git repositories and runs `git fetch --all --prune --no-tags` in each (repositories on the same host one after another over one shared SSH connection, never asking for passwords).
 3. Remote tags are read with `git ls-remote`, so nothing is written to your local tags.
 4. It compares the remote branches and tags with the previous check and turns the difference into events and notifications.
+5. Nothing in your working tree changes until you press Pull on a repository that is behind.
 
 ## Install 📦
 

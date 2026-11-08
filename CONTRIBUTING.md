@@ -26,22 +26,23 @@ Backend (`src-tauri/src/`):
 
 - `model.rs` - shared types: settings, repo status, events, persisted state. Serialized as camelCase for the frontend.
 - `discovery.rs` - walks the workspaces and finds repositories. Skips `tmp`, `node_modules` and hidden directories, never follows symlinks below the workspace root and never descends into a repository.
-- `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind. Every call has a timeout and runs with a non-interactive `GIT_SSH_COMMAND` (see "How checking works").
+- `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind, untracked files, unpushed commits and the on-demand pull. Every call has a timeout and runs with a non-interactive `GIT_SSH_COMMAND` (see "How checking works").
 - `errors.rs` - classifies failed git network calls by stderr into `vpn`, `sshKey` or `other`. `monitor.rs` adds the host of the failing remote (`ssh::remote_host`: SSH host or alias, or the URL host for HTTPS), so the list says which host is unreachable.
 - `diff.rs` - compares two ref maps and turns the difference into events (new commits, force push, new or deleted branch, new, deleted or moved tag) and notification text.
-- `monitor.rs` - one check cycle: discovery, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), diff against the persisted state, notifications, snapshot for the UI.
+- `monitor.rs` - one check cycle: discovery, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), local reads right after each fetch, diff against the persisted state, notifications, snapshot for the UI.
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
 - `ssh.rs` - read-only "SSH keys" report: finds the SSH host (or `~/.ssh/config` alias) of every repository remote, resolves it with `ssh -G` (prints the config, never connects), lists agent keys with `ssh-add -l` and fingerprints identity files with `ssh-keygen -lf` on their `.pub` files. Private keys are only checked for existence, never read. Every command has a 5 s timeout. When no `IdentityFile` is configured, `ssh -G` lists ssh's built-in defaults (`~/.ssh/id_rsa`, `id_ed25519` and so on); they are marked `isDefault` and the view hides the missing ones, while a missing file the user configured stays red.
-- `tray.rs` - menu bar icon, its menu and the popover window position.
+- `tray.rs` - menu bar icon, its menu, the popover window position and its width mode.
+- `uninstall.rs` - the list of files the app leaves on the disk and their removal (see "Uninstall").
 - `lib.rs` - Tauri setup: commands, timer, single instance, autostart, snapshot events.
 
 Frontend (`src/`, vanilla TypeScript):
 
-- `main.ts` - app state, routing (`#/` repositories, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
+- `main.ts` - app state, routing (`#/` repositories, `#/events` events, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
 - `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
-- `views/list.ts`, `views/events.ts`, `views/ssh.ts`, `views/settings.ts` - the views; `list-model.ts`, `tree-model.ts`, `events-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic (`tree-model.ts` groups repositories by folder for the tree view); `list-prefs.ts` remembers the list or tree choice and the sort order in `localStorage`; the SSH keys view opens from the key button in the topbar (`topbar.ts`).
-- `topbar.ts` - the top bar: title, check now and settings.
-- `i18n.ts`, `format.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
+- `views/list.ts`, `views/events.ts`, `views/ssh.ts`, `views/settings.ts` - the views, with the shared title bar in `views/header.ts`; `list-model.ts`, `tree-model.ts`, `events-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic (`tree-model.ts` groups repositories by folder for the tree view); `list-prefs.ts` remembers the list or tree choice, the sort order and the hidden event types in `localStorage`; the SSH keys view opens from the key button in the topbar (`topbar.ts`).
+- `topbar.ts` - the top bar: app icon, title, check now and the home, events, SSH keys and settings buttons. Their text labels appear only in the wide window mode (a CSS media query).
+- `i18n.ts` (UI strings, English only), `format.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
 
 ## How checking works
 
@@ -93,5 +94,5 @@ It reads remotes with `git remote`, then runs `ssh -G`, `ssh-add -l` and `ssh-ke
 
 Settings and state live in `~/Library/Application Support/com.piecioshka.git-events-monitor`:
 
-- `settings.json` - workspaces, interval, switches
+- `settings.json` - workspaces, interval, switches, window width
 - `state.json` - last known refs, events and last fetch time per repository
