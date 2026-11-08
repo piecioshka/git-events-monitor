@@ -1,1 +1,4 @@
+# Git GUIs start hooks without the shell profile, so cargo is not in PATH.
+export PATH="$HOME/.cargo/bin:$PATH"
+
 npm run ci
