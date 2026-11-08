@@ -8,6 +8,7 @@ import {
 } from "./api";
 import { installShortcuts } from "./shortcuts";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
+import { lastCheckParts } from "./format";
 import { createTopbar, type Topbar } from "./topbar";
 import { createListView, type ListView } from "./views/list";
 import { createEventsView } from "./views/events";
@@ -157,6 +158,7 @@ function render(app: App): void {
   }
   app.topbar = createTopbar(
     route === "ssh" ? app.ssh.loading : app.snapshot.checking,
+    lastCheckParts(app.snapshot),
     route,
     {
       checkNow: () => refresh(app),
@@ -222,6 +224,7 @@ async function start(root: HTMLElement): Promise<void> {
       return;
     }
     app.snapshot = next;
+    app.topbar?.setLastCheck(lastCheckParts(next));
     if (app.route !== "ssh") {
       app.topbar?.setChecking(next.checking);
     }

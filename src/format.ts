@@ -4,6 +4,7 @@ import type {
   LocalHead,
   RepoEvent,
   RepoStatus,
+  Snapshot,
 } from "./api";
 import { t } from "./i18n";
 
@@ -23,6 +24,27 @@ export function formatBuild(info: AppInfo): string {
     return info.commit;
   }
   return `${info.commit} (${formatDateTime(info.commitTimestamp)})`;
+}
+
+export interface LastCheckParts {
+  /** Empty while there is no date to introduce. */
+  prefix: string;
+  value: string;
+}
+
+export function lastCheckParts(
+  snapshot: Pick<Snapshot, "checking" | "lastCheckAt">,
+): LastCheckParts {
+  if (snapshot.checking) {
+    return { prefix: "", value: t("checking") };
+  }
+  if (snapshot.lastCheckAt === null) {
+    return { prefix: "", value: t("lastCheckNever") };
+  }
+  return {
+    prefix: t("lastCheckPrefix"),
+    value: formatDateTime(snapshot.lastCheckAt),
+  };
 }
 
 export function formatAheadBehind(head: LocalHead): string {

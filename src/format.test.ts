@@ -7,6 +7,7 @@ import {
   formatBuild,
   formatDateTime,
   formatLocalChanges,
+  lastCheckParts,
 } from "./format";
 import type { AccessErrorKind, LocalHead, RepoEvent } from "./api";
 
@@ -144,5 +145,21 @@ describe("formatLocalChanges", () => {
     expect(
       formatLocalChanges({ unpushedCommits: 1, untrackedFiles: 3 }),
     ).toEqual(["1 unpushed commit", "3 untracked files"]);
+  });
+});
+
+describe("lastCheckParts", () => {
+  it("separates the label from the date", () => {
+    expect(lastCheckParts({ checking: false, lastCheckAt: 0 })).toEqual({
+      prefix: "Last check:",
+      value: "1970-01-01 00:00",
+    });
+  });
+
+  it("has no label while checking or before the first check", () => {
+    expect(lastCheckParts({ checking: true, lastCheckAt: 0 }).prefix).toBe("");
+    expect(lastCheckParts({ checking: false, lastCheckAt: null }).prefix).toBe(
+      "",
+    );
   });
 });

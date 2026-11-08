@@ -171,14 +171,28 @@ button {
 }
 
 .topbar-title {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
   margin: 0;
-  overflow: hidden;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.topbar-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 500px) {
+  .topbar-status-prefix {
+    display: none;
+  }
 }
 
 .topbar-actions {
@@ -217,22 +231,14 @@ button {
 .subheader {
   display: flex;
   flex: none;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-end;
   padding: 8px var(--gutter) 0;
   color: var(--muted);
   font-size: 11.5px;
 }
 
-.subheader-status,
-.subheader-count {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.subheader-count {
-  flex: none;
+.subheader[hidden] {
+  display: none;
 }
 
 .filter {

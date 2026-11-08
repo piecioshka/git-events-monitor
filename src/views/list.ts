@@ -62,16 +62,6 @@ const sortLabels: Record<RepoSort, MessageKey> = {
   behind: "sortBehind",
 };
 
-function subheaderText(snapshot: Snapshot): string {
-  if (snapshot.checking) {
-    return t("checking");
-  }
-  if (snapshot.lastCheckAt === null) {
-    return t("lastCheckNever");
-  }
-  return t("lastCheck", { date: formatDateTime(snapshot.lastCheckAt) });
-}
-
 function repoCountText(count: number): string {
   return count === 1 ? t("repoCountOne") : t("repoCount", { count });
 }
@@ -264,9 +254,8 @@ export function createListView(
   const view = el("main", "view list-view");
 
   const subheader = el("div", "subheader");
-  const status = el("span", "subheader-status");
   const count = el("span", "subheader-count");
-  subheader.append(status, count);
+  subheader.append(count);
 
   const filterBox = el("div", "filter");
   const filter = el("input", "filter-input");
@@ -317,11 +306,8 @@ export function createListView(
       current.snapshot,
       visible.length,
     );
-    status.textContent = subheaderText(current.snapshot);
-    count.textContent =
-      current.snapshot.repos.length > 0
-        ? repoCountText(current.snapshot.repos.length)
-        : "";
+    subheader.hidden = current.snapshot.repos.length === 0;
+    count.textContent = repoCountText(current.snapshot.repos.length);
     filterBox.hidden =
       state === "noWorkspaces" || current.snapshot.repos.length === 0;
     toolbar.hidden = filterBox.hidden;
