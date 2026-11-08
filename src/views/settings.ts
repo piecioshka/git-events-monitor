@@ -1,6 +1,6 @@
-import type { Language, Settings, Theme } from "../api";
+import type { AppInfo, Language, Settings, Theme } from "../api";
 import { el, iconButton } from "../dom";
-import { intervalUnit } from "../format";
+import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
 import {
@@ -13,6 +13,7 @@ import {
 
 export interface SettingsViewDeps {
   settings: Settings;
+  appInfo: AppInfo;
   theme: Theme;
   saveError: string | null;
   save(update: (current: Settings) => Settings): void;
@@ -194,6 +195,23 @@ function themeSection(deps: SettingsViewDeps): HTMLElement {
   return section("sectionTheme", group);
 }
 
+function aboutRow(label: MessageKey, value: string): HTMLElement {
+  const row = el("div", "settings-row about-row");
+  row.append(
+    el("span", "about-label", t(label)),
+    el("span", "about-value", value),
+  );
+  return row;
+}
+
+function aboutSection(info: AppInfo): HTMLElement {
+  return section(
+    "sectionAbout",
+    aboutRow("appVersion", info.version),
+    aboutRow("appBuild", formatBuild(info)),
+  );
+}
+
 export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
   const view = el("main", "view settings-view");
   const header = el("div", "view-header");
@@ -227,6 +245,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
     ),
     languageSection(deps),
     themeSection(deps),
+    aboutSection(deps.appInfo),
   );
   view.append(header, body);
   return view;

@@ -4,6 +4,7 @@ import {
   describeEvent,
   errorLabel,
   formatAheadBehind,
+  formatBuild,
   formatDateTime,
 } from "./format";
 import { setLanguage } from "./i18n";
@@ -158,5 +159,23 @@ describe("intervalUnit", () => {
     expect(intervalUnit(12)).toBe("minut");
     expect(intervalUnit(22)).toBe("minuty");
     expect(intervalUnit(120)).toBe("minut");
+  });
+});
+
+describe("formatBuild", () => {
+  it("shows the short commit with its date", () => {
+    expect(
+      formatBuild({ version: "0.1.0", commit: "a993a30", commitTimestamp: 0 }),
+    ).toBe("a993a30 (1970-01-01 00:00)");
+  });
+
+  it("shows only the commit when its date is unknown", () => {
+    expect(
+      formatBuild({
+        version: "0.1.0",
+        commit: "unknown",
+        commitTimestamp: null,
+      }),
+    ).toBe("unknown");
   });
 });

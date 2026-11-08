@@ -1,5 +1,11 @@
 import "./styles.css";
-import { loadBackend, type Backend, type Settings, type Snapshot } from "./api";
+import {
+  loadBackend,
+  type AppInfo,
+  type Backend,
+  type Settings,
+  type Snapshot,
+} from "./api";
 import { setLanguage } from "./i18n";
 import { installShortcuts } from "./shortcuts";
 import { applyTheme, currentTheme, onSystemThemeChange } from "./theme";
@@ -23,6 +29,7 @@ interface App {
   backend: Backend;
   root: HTMLElement;
   settings: Settings;
+  appInfo: AppInfo;
   snapshot: Snapshot;
   saves: SaveQueue<Settings>;
   route: Route;
@@ -167,6 +174,7 @@ function render(app: App): void {
   if (route === "settings") {
     view = createSettingsView({
       settings: app.settings,
+      appInfo: app.appInfo,
       theme: currentTheme(),
       saveError: app.saveError,
       save: (update) => void save(app, update),
@@ -219,14 +227,16 @@ async function start(root: HTMLElement): Promise<void> {
     }
     app.listView?.update(app.settings, next);
   });
-  const [settings, fetched] = await Promise.all([
+  const [settings, fetched, appInfo] = await Promise.all([
     backend.getSettings(),
     backend.getSnapshot(),
+    backend.getAppInfo(),
   ]);
   const ready: App = {
     backend,
     root,
     settings,
+    appInfo,
     snapshot: fetched,
     saves: createSaveQueue(settings, (next) => backend.saveSettings(next)),
     route: currentRoute(),

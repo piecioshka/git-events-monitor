@@ -73,6 +73,12 @@ export interface RepoStatus {
   events: RepoEvent[];
 }
 
+export interface AppInfo {
+  version: string;
+  commit: string;
+  commitTimestamp: number | null;
+}
+
 export interface Snapshot {
   repos: RepoStatus[];
   lastCheckAt: number | null;
@@ -126,6 +132,7 @@ export interface Backend {
   getSnapshot(): Promise<Snapshot>;
   checkNow(): Promise<void>;
   getSshReport(): Promise<SshReport>;
+  getAppInfo(): Promise<AppInfo>;
   hideWindow(): Promise<void>;
   /** Opens the native folder picker; returns the chosen paths (empty when cancelled). */
   pickFolders(): Promise<string[]>;
@@ -146,6 +153,7 @@ const tauriBackend: Backend = {
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   checkNow: () => invoke<void>("check_now"),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),
+  getAppInfo: () => invoke<AppInfo>("get_app_info"),
   hideWindow: () => invoke<void>("hide_window"),
   async pickFolders() {
     // Keeps the window from hiding while the native dialog has focus.

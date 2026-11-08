@@ -1,4 +1,4 @@
-import type { AccessError, LocalHead, RepoEvent } from "./api";
+import type { AccessError, AppInfo, LocalHead, RepoEvent } from "./api";
 import { getLanguage, polishPlural, t } from "./i18n";
 
 function pad(n: number): string {
@@ -10,6 +10,13 @@ export function formatDateTime(unixSecs: number): string {
   const d = new Date(unixSecs * 1000);
   const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   return `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function formatBuild(info: AppInfo): string {
+  if (info.commitTimestamp === null) {
+    return info.commit;
+  }
+  return `${info.commit} (${formatDateTime(info.commitTimestamp)})`;
 }
 
 export function formatAheadBehind(head: LocalHead): string {

@@ -829,6 +829,18 @@ button {
   font-size: 11.5px;
 }
 
+.about-label {
+  color: var(--muted);
+}
+
+.about-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  user-select: text;
+  font-variant-numeric: tabular-nums;
+}
+
 .settings-row {
   display: flex;
   align-items: center;

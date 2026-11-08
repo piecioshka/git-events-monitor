@@ -125,6 +125,15 @@ pub struct RepoStatus {
     pub events: Vec<RepoEvent>,
 }
 
+/// What the Settings view shows about the running build.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    pub version: String,
+    pub commit: String,
+    pub commit_timestamp: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {

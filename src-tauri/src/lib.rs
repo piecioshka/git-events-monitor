@@ -8,7 +8,7 @@ pub mod ssh;
 pub mod store;
 pub mod tray;
 
-use model::{PersistedState, Settings, Snapshot};
+use model::{AppInfo, PersistedState, Settings, Snapshot};
 use monitor::{Monitor, Notifier};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -310,6 +310,15 @@ fn get_snapshot(ctx: State<'_, AppCtx>) -> Snapshot {
 
 /// SSH keys report for the repositories of the current snapshot (no git calls).
 #[tauri::command]
+fn get_app_info(app: AppHandle) -> AppInfo {
+    AppInfo {
+        version: app.package_info().version.to_string(),
+        commit: env!("APP_COMMIT").to_string(),
+        commit_timestamp: env!("APP_COMMIT_TIMESTAMP").parse().ok(),
+    }
+}
+
+#[tauri::command]
 async fn get_ssh_report(app: AppHandle) -> ssh::SshReport {
     let repos: Vec<(String, Option<String>)> = {
         let ctx = app.state::<AppCtx>();
@@ -415,6 +424,7 @@ pub fn run() {
             save_settings,
             get_snapshot,
             get_ssh_report,
+            get_app_info,
             check_now,
             hide_window,
             set_dialog_open

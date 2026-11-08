@@ -360,6 +360,12 @@ export function createMockBackend(mode: string | null): Backend {
         });
       }, 1500);
     },
+    getAppInfo: () =>
+      Promise.resolve({
+        version: "0.1.0",
+        commit: "a1b2c3d",
+        commitTimestamp: Math.floor(Date.now() / 1000),
+      }),
     getSshReport: () =>
       new Promise((resolve) => {
         const report = mode === "empty" ? emptySshReport : sampleSshReport;
