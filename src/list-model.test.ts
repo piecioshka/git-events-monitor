@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   listState,
   matchesFilter,
+  canPull,
   parseRepoSort,
   repoStatusKind,
   sortRepos,
@@ -176,5 +177,41 @@ describe("sortRepos modes", () => {
     expect(parseRepoSort("status")).toBe("recent");
     expect(parseRepoSort("bogus")).toBe("recent");
     expect(parseRepoSort(null)).toBe("recent");
+  });
+});
+
+describe("canPull", () => {
+  const head = {
+    branch: "main",
+    detached: false,
+    upstream: "origin/main",
+    ahead: 0,
+    behind: 2,
+  };
+
+  it("allows a repository that can be fast-forwarded", () => {
+    expect(canPull(repo({ name: "a", localHead: head }))).toBe(true);
+  });
+
+  it.each([
+    ["nothing to pull", { ...head, behind: 0 }],
+    ["diverged history", { ...head, ahead: 1 }],
+    ["detached HEAD", { ...head, detached: true }],
+    ["no upstream", { ...head, upstream: null }],
+  ])("refuses %s", (_name, localHead) => {
+    expect(canPull(repo({ name: "a", localHead }))).toBe(false);
+  });
+
+  it("refuses a repository without commits or with an access error", () => {
+    expect(canPull(repo({ name: "a", localHead: null }))).toBe(false);
+    expect(
+      canPull(
+        repo({
+          name: "a",
+          localHead: head,
+          error: { kind: "vpn", message: "", host: null },
+        }),
+      ),
+    ).toBe(false);
   });
 });

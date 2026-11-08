@@ -48,6 +48,15 @@ async fn read_local(path: &Path, has_remote: bool) -> LocalInfo {
     }
 }
 
+/// Re-reads the local part of a status, e.g. after a pull.
+pub async fn refresh_local(repo: &mut RepoStatus) {
+    let local = read_local(Path::new(&repo.path), repo.has_remote).await;
+    repo.latest_remote = local.latest_remote;
+    repo.local_head = local.local_head;
+    repo.untracked_files = local.untracked_files;
+    repo.unpushed_commits = local.unpushed_commits;
+}
+
 /// Result of checking one repo.
 struct RepoOutcome {
     found: FoundRepo,

@@ -7,19 +7,20 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b)](https://piecioshka.mit-license.org)
 <!-- prettier-ignore-end -->
 
-> Know the moment your remotes move. Fetch only, never pull.
+> Know the moment your remotes move. It fetches on its own and pulls only when you ask.
 
 ![Git Events Monitor](screenshots/hero.png)
 
 You clone dozens of repositories into one folder: a client project, its infrastructure, a few forks, docs. Teammates push all day, and you find out only when you open the right one. Git Events Monitor sits in the macOS menu bar, quietly runs `git fetch` across every repository it finds under your folders, and tells you what changed: new commits, force pushes, new branches, moved tags.
 
-It never pulls, merges, or checks anything out. Your working trees and local branches stay exactly as you left them.
+In the background it only fetches, so your working trees and local branches stay exactly as you left them. When a repository is behind, one click on Pull fast-forwards it, and it never merges, rebases or stashes.
 
 ## Features ✨
 
 - 🔔 Native macOS notification when a remote moves _(new commits, force push, new or deleted branch, new, moved or deleted tag; one notification per repository)_
 - 📂 Finds every repository in the folders you pick, however deep _(skips `node_modules` and `tmp`, add as many workspaces as you like)_
-- 🛡️ Fetch only, never pull _(your files, local branches and local tags are never touched)_
+- 🛡️ Background checks only fetch _(your files and local branches change only when you press Pull, and local tags never do)_
+- ⬇️ One-click pull per repository _(fast-forward only, shown when the repository is behind)_
 - 🔌 Tells you why a repository is unreachable _(VPN not connected vs. missing SSH key, shown in red without notification spam)_
 - 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, read-only)_
 - 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits and untracked files)_

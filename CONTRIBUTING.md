@@ -53,6 +53,10 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 - groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
 - retries a fetch once, after 2 s, when it failed with the `vpn` kind.
 
+## Pull
+
+The Pull button is the only thing that changes a working tree. `git::pull` runs `git pull --ff-only --no-rebase --no-tags --no-autostash` in one repository, so anything but a fast-forward fails and leaves the repository as it was. `pull_repo` takes the state lock first, which keeps it from racing a running check.
+
 ## Window
 
 The rounded corners are drawn by CSS (`.app`) on a transparent window, and a transparent window on macOS requires `macOSPrivateApi` in `tauri.conf.json` together with the `macos-private-api` feature of the `tauri` crate.

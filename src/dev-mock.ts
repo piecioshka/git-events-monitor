@@ -363,6 +363,20 @@ export function createMockBackend(mode: string | null): Backend {
         });
       }, 1500);
     },
+    async pullRepo(path) {
+      await new Promise((resolve) => window.setTimeout(resolve, 800));
+      if (path.endsWith("mobile-app")) {
+        throw new Error("fatal: Not possible to fast-forward, aborting.");
+      }
+      emit({
+        ...snapshot,
+        repos: snapshot.repos.map((repo) =>
+          repo.path === path && repo.localHead !== null
+            ? { ...repo, localHead: { ...repo.localHead, behind: 0 } }
+            : repo,
+        ),
+      });
+    },
     getAppInfo: () =>
       Promise.resolve({
         version: "0.1.0",

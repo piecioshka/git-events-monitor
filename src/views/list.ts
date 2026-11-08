@@ -17,6 +17,7 @@ import {
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
 import {
+  canPull,
   listState,
   matchesFilter,
   repoComparator,
@@ -38,6 +39,7 @@ const MAX_DETAIL_EVENTS = 10;
 
 export interface ListViewHandlers {
   addWorkspace(): void;
+  pull(path: string): Promise<void>;
 }
 
 export interface ListView {
@@ -55,6 +57,10 @@ const expanded = new Set<string>();
 const collapsedFolders = new Set<string>();
 let viewMode: RepoViewMode = loadViewMode();
 let repoSort: RepoSort = loadRepoSort();
+
+// Survive re-renders: a new snapshot rebuilds the list while a pull is running.
+const pulling = new Set<string>();
+const pullErrors = new Map<string, string>();
 
 const sortLabels: Record<RepoSort, MessageKey> = {
   recent: "sortRecent",
@@ -167,6 +173,20 @@ function details(repo: RepoStatus): HTMLElement {
   return box;
 }
 
+function pullButton(repo: RepoStatus): HTMLElement {
+  const isPulling = pulling.has(repo.path);
+  const button = el("button", "button repo-pull");
+  button.type = "button";
+  button.dataset.path = repo.path;
+  button.disabled = isPulling;
+  button.title = t("pullTitle");
+  button.append(
+    isPulling ? spinner() : icon("pull"),
+    t(isPulling ? "pulling" : "pull"),
+  );
+  return button;
+}
+
 function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   const status = repoStatusKind(repo);
   const isOpen = expanded.has(repo.path);
@@ -189,7 +209,17 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
     item.replaceWith(repoItem(repo, showPath));
   });
 
-  item.append(row);
+  const main = el("div", "repo-main");
+  main.append(row);
+  if (canPull(repo) || pulling.has(repo.path)) {
+    main.classList.add("has-pull");
+    main.append(pullButton(repo));
+  }
+  item.append(main);
+  const pullError = pullErrors.get(repo.path);
+  if (pullError !== undefined) {
+    item.append(el("p", "repo-pull-error", pullError));
+  }
   if (isOpen) {
     item.append(details(repo));
   }
@@ -358,6 +388,27 @@ export function createListView(
     renderBody();
     body.scrollTop = 0;
   };
+  const pull = async (path: string): Promise<void> => {
+    pulling.add(path);
+    pullErrors.delete(path);
+    renderBody();
+    try {
+      await handlers.pull(path);
+    } catch (error) {
+      pullErrors.set(path, String(error));
+    }
+    pulling.delete(path);
+    renderBody();
+  };
+  // One listener for all rows; they are rebuilt with every snapshot.
+  body.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const path = target?.closest<HTMLButtonElement>(".repo-pull")?.dataset.path;
+    if (path !== undefined) {
+      void pull(path);
+    }
+  });
+
   listButton.addEventListener("click", () => setViewMode("list"));
   treeButton.addEventListener("click", () => setViewMode("tree"));
 

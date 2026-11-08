@@ -191,6 +191,7 @@ function render(app: App): void {
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
+      pull: (path) => app.backend.pullRepo(path),
     });
     view = app.listView.element;
   }

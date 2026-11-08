@@ -274,6 +274,29 @@ pub async fn local_head(repo: &Path) -> Option<LocalHead> {
     })
 }
 
+const PULL_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Fast-forwards the current branch, on request only. Never creates a merge or
+/// a rebase, never stashes and never writes local tags; anything else fails and
+/// leaves the repository as it was. The error is what git printed.
+pub async fn pull(repo: &Path) -> Result<(), String> {
+    let args = [
+        "pull",
+        "--ff-only",
+        "--no-rebase",
+        "--no-tags",
+        "--no-autostash",
+    ];
+    let out = run_git(repo, &args, PULL_TIMEOUT).await;
+    if out.ok {
+        Ok(())
+    } else if out.timed_out {
+        Err("git pull timed out".into())
+    } else {
+        Err(out.stderr.trim().to_string())
+    }
+}
+
 /// Commits on any local branch that no remote-tracking branch contains.
 pub async fn unpushed_commits(repo: &Path) -> u32 {
     query(
@@ -557,6 +580,34 @@ mod tests {
         std::fs::write(f.clone.join("ignored.txt"), "x").unwrap();
         std::fs::write(f.clone.join("new file.txt"), "x").unwrap();
         assert_eq!(untracked_files(&f.clone).await, 2);
+    }
+
+    #[tokio::test]
+    async fn pull_fast_forwards_without_writing_tags() {
+        let f = Fixture::new();
+        let other = f.second_clone("other");
+        commit_file(&other, "b.txt", "2", "second");
+        git(&other, &["tag", "v1"]);
+        git(&other, &["push", "-q", "origin", "main", "v1"]);
+        let remote = git(&other, &["rev-parse", "HEAD"]);
+
+        pull(&f.clone).await.unwrap();
+        assert_eq!(git(&f.clone, &["rev-parse", "HEAD"]), remote);
+        assert_eq!(git(&f.clone, &["tag", "--list"]).trim(), "");
+    }
+
+    #[tokio::test]
+    async fn pull_refuses_diverged_history_and_keeps_head() {
+        let f = Fixture::new();
+        let other = f.second_clone("other");
+        commit_file(&other, "b.txt", "2", "remote");
+        git(&other, &["push", "-q", "origin", "main"]);
+        commit_file(&f.clone, "c.txt", "3", "local");
+        let before = git(&f.clone, &["rev-parse", "HEAD"]);
+
+        let error = pull(&f.clone).await.unwrap_err();
+        assert!(!error.is_empty());
+        assert_eq!(git(&f.clone, &["rev-parse", "HEAD"]), before);
     }
 
     #[tokio::test]

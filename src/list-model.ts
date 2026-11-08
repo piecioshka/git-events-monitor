@@ -11,6 +11,19 @@ export function repoStatusKind(repo: RepoStatus): RepoStatusKind {
   return repo.hasRemote ? "ok" : "noRemote";
 }
 
+/** A fast-forward is possible: behind the upstream and nothing local on top. */
+export function canPull(repo: RepoStatus): boolean {
+  const head = repo.localHead;
+  return (
+    repo.error === null &&
+    head !== null &&
+    !head.detached &&
+    head.upstream !== null &&
+    head.ahead === 0 &&
+    head.behind > 0
+  );
+}
+
 export const REPO_SORTS = ["recent", "name", "behind"] as const;
 
 export type RepoSort = (typeof REPO_SORTS)[number];

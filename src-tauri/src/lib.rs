@@ -8,7 +8,7 @@ pub mod ssh;
 pub mod store;
 pub mod tray;
 
-use model::{AppInfo, PersistedState, Settings, Snapshot};
+use model::{AppInfo, PersistedState, RepoStatus, Settings, Snapshot};
 use monitor::{Monitor, Notifier};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -331,6 +331,36 @@ async fn get_ssh_report(app: AppHandle) -> ssh::SshReport {
     ssh::build_report(&repos).await
 }
 
+fn repo_status(ctx: &AppCtx, path: &str) -> Option<RepoStatus> {
+    lock(&ctx.snapshot)
+        .repos
+        .iter()
+        .find(|r| r.path == path)
+        .cloned()
+}
+
+/// Fast-forwards one repository from the snapshot, then publishes its new state.
+#[tauri::command]
+async fn pull_repo(app: AppHandle, path: String) -> Result<(), String> {
+    let ctx = app.state::<AppCtx>();
+    repo_status(&ctx, &path).ok_or("unknown repository")?;
+    // Held by a running check too, so a fetch and a pull never race for the same refs.
+    let _cycle = ctx.state.lock().await;
+    let result = git::pull(std::path::Path::new(&path)).await;
+    if let Some(mut status) = repo_status(&ctx, &path) {
+        monitor::refresh_local(&mut status).await;
+        let snapshot = {
+            let mut snapshot = lock(&ctx.snapshot);
+            if let Some(slot) = snapshot.repos.iter_mut().find(|r| r.path == path) {
+                *slot = status;
+            }
+            snapshot.clone()
+        };
+        let _ = app.emit(SNAPSHOT_EVENT, &snapshot);
+    }
+    result
+}
+
 #[tauri::command]
 fn check_now(app: AppHandle) {
     spawn_check(&app);
@@ -425,6 +455,7 @@ pub fn run() {
             get_snapshot,
             get_ssh_report,
             get_app_info,
+            pull_repo,
             check_now,
             hide_window,
             set_dialog_open
