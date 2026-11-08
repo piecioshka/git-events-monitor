@@ -1,9 +1,63 @@
 use crate::errors::classify;
 use crate::model::{AccessError, CommitInfo, LocalHead, RefMap};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::process::Command;
+
+const SSH_BASE: &str =
+    "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=2";
+
+/// Directory for the shared SSH connection sockets of user `uid`. It lives
+/// in `/tmp` because a Unix socket path must stay under 104 bytes.
+pub fn control_dir_for(uid: u32) -> PathBuf {
+    PathBuf::from(format!("/tmp/git-events-monitor-{uid}"))
+}
+
+/// `GIT_SSH_COMMAND`: non-interactive ssh; with a control dir also one
+/// shared connection per host (`ControlMaster`), kept for 60 s.
+pub fn ssh_command(control_dir: Option<&Path>) -> String {
+    match control_dir {
+        Some(dir) => format!(
+            "{SSH_BASE} -o ControlMaster=auto -o ControlPersist=60 -o ControlPath={}/%C",
+            dir.display()
+        ),
+        None => SSH_BASE.to_string(),
+    }
+}
+
+/// Creates `dir` with mode 0700, or accepts an existing one only when it is
+/// a real directory owned by `uid` and closed to others.
+pub fn prepare_control_dir(dir: &Path, uid: u32) -> bool {
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    match std::fs::DirBuilder::new().mode(0o700).create(dir) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(_) => return false,
+    }
+    match std::fs::symlink_metadata(dir) {
+        Ok(meta) => meta.is_dir() && meta.uid() == uid && meta.mode() & 0o077 == 0,
+        Err(_) => false,
+    }
+}
+
+/// Uid of the current user, read from the owner of `$HOME` (std only).
+fn current_uid() -> Option<u32> {
+    use std::os::unix::fs::MetadataExt;
+    let home = std::env::var_os("HOME")?;
+    std::fs::metadata(home).ok().map(|meta| meta.uid())
+}
+
+/// `GIT_SSH_COMMAND` for this process. The socket dir is checked before every
+/// git call (one `mkdir` + `lstat`), so a dir removed from `/tmp` comes back;
+/// when it is unsafe or cannot be made, ssh runs without sharing.
+fn git_ssh_command() -> String {
+    let dir = current_uid().and_then(|uid| {
+        let dir = control_dir_for(uid);
+        prepare_control_dir(&dir, uid).then_some(dir)
+    });
+    ssh_command(dir.as_deref())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GitOutput {
@@ -19,10 +73,7 @@ pub async fn run_git(repo: &Path, args: &[&str], timeout: Duration) -> GitOutput
     cmd.args(args)
         .current_dir(repo)
         .env("GIT_TERMINAL_PROMPT", "0")
-        .env(
-            "GIT_SSH_COMMAND",
-            "ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=2",
-        )
+        .env("GIT_SSH_COMMAND", git_ssh_command())
         .env("GCM_INTERACTIVE", "never")
         .env("LC_ALL", "C")
         .stdin(Stdio::null())
@@ -329,6 +380,53 @@ mod tests {
     use crate::model::AccessErrorKind;
 
     const T: Duration = Duration::from_secs(20);
+
+    /// `%C` expands to 40 hex chars; ssh adds a 17-char temporary suffix
+    /// while it binds the socket.
+    const SOCKET_NAME_LEN: usize = 1 + 40 + 17;
+
+    #[test]
+    fn ssh_command_shares_one_connection_per_host() {
+        let dir = control_dir_for(501);
+        assert_eq!(dir, PathBuf::from("/tmp/git-events-monitor-501"));
+        let cmd = ssh_command(Some(&dir));
+        assert!(cmd.starts_with("ssh -o BatchMode=yes -o ConnectTimeout=10"));
+        assert!(cmd.contains("-o ServerAliveInterval=15 -o ServerAliveCountMax=2"));
+        assert!(cmd.contains("-o ControlMaster=auto -o ControlPersist=60"));
+        assert!(cmd.ends_with("-o ControlPath=/tmp/git-events-monitor-501/%C"));
+    }
+
+    #[test]
+    fn control_socket_path_fits_a_unix_socket() {
+        let dir = control_dir_for(u32::MAX);
+        assert!(dir.as_os_str().len() + SOCKET_NAME_LEN < 104);
+    }
+
+    #[test]
+    fn ssh_command_without_control_dir_keeps_base_options() {
+        let cmd = ssh_command(None);
+        assert_eq!(cmd, SSH_BASE);
+        assert!(!cmd.contains("Control"));
+    }
+
+    #[test]
+    fn prepare_control_dir_creates_private_dir_and_rejects_open_ones() {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let tmp = tempfile::TempDir::new().unwrap();
+        let uid = std::fs::metadata(tmp.path()).unwrap().uid();
+        let dir = tmp.path().join("sockets");
+        assert!(prepare_control_dir(&dir, uid));
+        let meta = std::fs::metadata(&dir).unwrap();
+        assert_eq!(meta.permissions().mode() & 0o777, 0o700);
+        assert!(prepare_control_dir(&dir, uid));
+        assert!(!prepare_control_dir(&dir, uid.wrapping_add(1)));
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(!prepare_control_dir(&dir, uid));
+        let link = tmp.path().join("link");
+        std::os::unix::fs::symlink(tmp.path().join("elsewhere"), &link).unwrap();
+        std::fs::create_dir(tmp.path().join("elsewhere")).unwrap();
+        assert!(!prepare_control_dir(&link, uid));
+    }
 
     #[tokio::test]
     async fn snapshot_skips_origin_head() {

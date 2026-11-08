@@ -5,10 +5,12 @@ use crate::model::{
     AccessError, AccessErrorKind, PersistedRepo, PersistedState, RefMap, RepoEvent, RepoStatus,
     Settings, Snapshot,
 };
+use crate::ssh::ssh_host_of;
+use std::collections::HashMap;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
-use tokio::task::JoinError;
 
 const MAX_CONCURRENT: usize = 4;
 const MAX_EVENTS: usize = 50;
@@ -29,6 +31,37 @@ struct RepoOutcome {
     refs: Result<Option<RefMap>, AccessError>,
 }
 
+/// Pause before the single retry of a fetch that looked like a VPN problem.
+const RETRY_DELAY: Duration = Duration::from_secs(2);
+
+/// Splits repo indexes into fetch groups: repos whose remotes share an SSH
+/// host form one group (they run one after another over one connection),
+/// every other repo is a group of its own. Groups and their members keep
+/// discovery order.
+pub fn fetch_groups(urls: &[Option<String>]) -> Vec<Vec<usize>> {
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut by_host: HashMap<String, usize> = HashMap::new();
+    for (index, url) in urls.iter().enumerate() {
+        match url.as_deref().and_then(ssh_host_of) {
+            Some(host) => match by_host.get(&host) {
+                Some(&group) => groups[group].push(index),
+                None => {
+                    by_host.insert(host, groups.len());
+                    groups.push(vec![index]);
+                }
+            },
+            None => groups.push(vec![index]),
+        }
+    }
+    groups
+}
+
+/// Only the first failure, and only of the VPN kind, is retried: a busy host
+/// sometimes drops a connect that works a moment later.
+pub fn should_retry(error: &AccessError, attempt: u32) -> bool {
+    attempt == 0 && error.kind == AccessErrorKind::Vpn
+}
+
 fn now_secs() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -36,14 +69,32 @@ fn now_secs() -> i64 {
         .unwrap_or(0)
 }
 
-async fn check_repo(found: FoundRepo, timeout: Duration) -> RepoOutcome {
-    let remote_url = git::remote_url(&found.path).await;
+/// Fetch, then read the refs; one retry after `RETRY_DELAY` (see `should_retry`).
+async fn fetch_refs(path: &Path, timeout: Duration) -> Result<RefMap, AccessError> {
+    let mut attempt = 0;
+    loop {
+        let result = match git::fetch(path, timeout).await {
+            Ok(()) => git::current_refs(path, timeout).await,
+            Err(e) => Err(e),
+        };
+        match result {
+            Err(e) if should_retry(&e, attempt) => {
+                attempt += 1;
+                tokio::time::sleep(RETRY_DELAY).await;
+            }
+            other => return other,
+        }
+    }
+}
+
+async fn check_repo(
+    found: FoundRepo,
+    remote_url: Option<String>,
+    timeout: Duration,
+) -> RepoOutcome {
     let has_remote = remote_url.is_some();
     let refs = if has_remote {
-        match git::fetch(&found.path, timeout).await {
-            Ok(()) => git::current_refs(&found.path, timeout).await.map(Some),
-            Err(e) => Err(e),
-        }
+        fetch_refs(&found.path, timeout).await.map(Some)
     } else {
         Ok(None)
     };
@@ -55,18 +106,79 @@ async fn check_repo(found: FoundRepo, timeout: Duration) -> RepoOutcome {
     }
 }
 
-/// A repo task that panicked or was cancelled is reported as an internal error,
+/// Outcome of a repo whose task panicked or was cancelled: an internal error,
 /// so it does not look like a repo without a remote.
-fn outcome_from_join(joined: Result<RepoOutcome, JoinError>, found: &FoundRepo) -> RepoOutcome {
-    joined.unwrap_or_else(|_| RepoOutcome {
+fn internal_error_outcome(found: &FoundRepo, remote_url: Option<String>) -> RepoOutcome {
+    RepoOutcome {
         found: found.clone(),
-        remote_url: None,
-        has_remote: false,
+        has_remote: remote_url.is_some(),
+        remote_url,
         refs: Err(AccessError {
             kind: AccessErrorKind::Other,
             message: "internal error".into(),
         }),
-    })
+    }
+}
+
+/// First remote URL of every repo, at most `MAX_CONCURRENT` reads at a time.
+async fn remote_urls(found: &[FoundRepo], semaphore: &Arc<Semaphore>) -> Vec<Option<String>> {
+    let mut handles = Vec::new();
+    for repo in found.iter().cloned() {
+        let sem = semaphore.clone();
+        handles.push(tokio::spawn(async move {
+            let _permit = sem.acquire_owned().await.ok();
+            git::remote_url(&repo.path).await
+        }));
+    }
+    let mut urls = Vec::new();
+    for handle in handles {
+        urls.push(handle.await.ok().flatten());
+    }
+    urls
+}
+
+/// Checks all repos: groups in parallel (bounded), repos of a group in turn.
+/// Returns outcomes in discovery order.
+async fn check_all(found: &[FoundRepo], timeout: Duration) -> Vec<RepoOutcome> {
+    let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT));
+    let urls = remote_urls(found, &semaphore).await;
+    let mut handles = Vec::new();
+    for group in fetch_groups(&urls) {
+        let members: Vec<(usize, FoundRepo, Option<String>)> = group
+            .iter()
+            .map(|&i| (i, found[i].clone(), urls[i].clone()))
+            .collect();
+        let sem = semaphore.clone();
+        let handle = tokio::spawn(async move {
+            let _permit = sem.acquire_owned().await.ok();
+            let mut outcomes = Vec::new();
+            for (index, repo, url) in members {
+                outcomes.push((index, check_repo(repo, url, timeout).await));
+            }
+            outcomes
+        });
+        handles.push((group, handle));
+    }
+    let mut slots: Vec<Option<RepoOutcome>> = found.iter().map(|_| None).collect();
+    for (group, handle) in handles {
+        match handle.await {
+            Ok(outcomes) => {
+                for (index, outcome) in outcomes {
+                    slots[index] = Some(outcome);
+                }
+            }
+            Err(_) => {
+                for index in group {
+                    slots[index] = Some(internal_error_outcome(&found[index], urls[index].clone()));
+                }
+            }
+        }
+    }
+    slots
+        .into_iter()
+        .zip(found.iter().zip(urls))
+        .map(|(slot, (repo, url))| slot.unwrap_or_else(|| internal_error_outcome(repo, url)))
+        .collect()
 }
 
 impl Monitor {
@@ -83,19 +195,7 @@ impl Monitor {
     ) -> Snapshot {
         let now = now_secs();
         let found = discover(&settings.workspaces);
-        let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT));
-        let mut handles = Vec::new();
-        for repo in found.iter().cloned() {
-            let sem = semaphore.clone();
-            handles.push(tokio::spawn(async move {
-                let _permit = sem.acquire_owned().await.ok();
-                check_repo(repo, fetch_timeout).await
-            }));
-        }
-        let mut outcomes = Vec::new();
-        for (handle, repo) in handles.into_iter().zip(found.iter()) {
-            outcomes.push(outcome_from_join(handle.await, repo));
-        }
+        let outcomes = check_all(&found, fetch_timeout).await;
 
         // Drop state for repos that are no longer discovered.
         let keys: Vec<String> = found.iter().map(path_key).collect();
@@ -225,6 +325,46 @@ mod tests {
         commit_file(&other, "c.txt", "3", "third");
         git(&other, &["tag", "v1"]);
         git(&other, &["push", "-q", "origin", "main", "v1"]);
+    }
+
+    #[test]
+    fn fetch_groups_share_ssh_hosts_only() {
+        let urls: Vec<Option<String>> = vec![
+            Some("git@git.example.com:a/one.git".into()),
+            Some("https://github.com/acme/two.git".into()),
+            None,
+            Some("ssh://git@git.example.com:7999/b/three.git".into()),
+            Some("git@github.com:acme/four.git".into()),
+            Some("https://github.com/acme/five.git".into()),
+            Some("/Users/dev/local.git".into()),
+            Some("git@github.com:acme/six.git".into()),
+            None,
+        ];
+        assert_eq!(
+            fetch_groups(&urls),
+            vec![
+                vec![0, 3],
+                vec![1],
+                vec![2],
+                vec![4, 7],
+                vec![5],
+                vec![6],
+                vec![8],
+            ]
+        );
+        assert!(fetch_groups(&[]).is_empty());
+    }
+
+    #[test]
+    fn only_first_vpn_failure_is_retried() {
+        let error = |kind| AccessError {
+            kind,
+            message: String::new(),
+        };
+        assert!(should_retry(&error(AccessErrorKind::Vpn), 0));
+        assert!(!should_retry(&error(AccessErrorKind::Vpn), 1));
+        assert!(!should_retry(&error(AccessErrorKind::SshKey), 0));
+        assert!(!should_retry(&error(AccessErrorKind::Other), 0));
     }
 
     #[tokio::test]
@@ -361,8 +501,8 @@ mod tests {
             relative_path: "x".into(),
             name: "x".into(),
         };
-        let joined = tokio::spawn(async { panic!("boom") }).await;
-        let outcome = outcome_from_join(joined, &found);
+        let outcome = internal_error_outcome(&found, Some("git@h:x.git".into()));
+        assert!(outcome.has_remote);
         let err = outcome.refs.unwrap_err();
         assert_eq!(err.kind, AccessErrorKind::Other);
         assert_eq!(err.message, "internal error");

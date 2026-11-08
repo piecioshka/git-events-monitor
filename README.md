@@ -40,7 +40,7 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 ## How it works 🔍
 
 1. You add one or more workspace folders.
-2. Every few minutes the app walks them, finds Git repositories and runs `git fetch --all --prune --no-tags` in each (four at a time, never asking for passwords).
+2. Every few minutes the app walks them, finds Git repositories and runs `git fetch --all --prune --no-tags` in each (repositories on the same host one after another over one shared SSH connection, never asking for passwords).
 3. Remote tags are read with `git ls-remote`, so nothing is written to your local tags.
 4. It compares the remote branches and tags with the previous check and turns the difference into events and notifications.
 

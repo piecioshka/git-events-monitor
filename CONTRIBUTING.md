@@ -26,10 +26,10 @@ Backend (`src-tauri/src/`):
 
 - `model.rs` - shared types: settings, repo status, events, persisted state. Serialized as camelCase for the frontend.
 - `discovery.rs` - walks the workspaces and finds repositories. Skips `tmp`, `node_modules` and hidden directories, never follows symlinks below the workspace root and never descends into a repository.
-- `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind. Every call has a timeout.
+- `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind. Every call has a timeout and runs with a non-interactive `GIT_SSH_COMMAND` (see "How checking works").
 - `errors.rs` - classifies failed git network calls by stderr into `vpn`, `sshKey` or `other`.
 - `diff.rs` - compares two ref maps and turns the difference into events (new commits, force push, new or deleted branch, new, deleted or moved tag) and notification text.
-- `monitor.rs` - one check cycle: discovery, fetch of up to 4 repos at a time, diff against the persisted state, notifications, snapshot for the UI.
+- `monitor.rs` - one check cycle: discovery, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), diff against the persisted state, notifications, snapshot for the UI.
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
 - `ssh.rs` - read-only "SSH keys" report: finds the SSH host (or `~/.ssh/config` alias) of every repository remote, resolves it with `ssh -G` (prints the config, never connects), lists agent keys with `ssh-add -l` and fingerprints identity files with `ssh-keygen -lf` on their `.pub` files. Private keys are only checked for existence, never read. Every command has a 5 s timeout.
 - `tray.rs` - menu bar icon, its menu and the popover window position.
@@ -45,6 +45,12 @@ Frontend (`src/`, vanilla TypeScript):
 ## How checking works
 
 For each repository with a remote the app runs `git fetch --all --prune --no-tags`. This updates the remote-tracking refs inside `.git` only; the working tree, index and local branches are never changed. Tags are never fetched (`--no-tags` overrides auto-follow and any `remote.<name>.tagOpt`): they are read with `git ls-remote --tags --refs <remote>` and kept in memory as `refs/remote-tags/<remote>/<tag>`, so nothing is written for them at all. The first cycle only records a baseline, later cycles report differences.
+
+SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `ConnectTimeout=10`, `ServerAliveInterval=15` and `ServerAliveCountMax=2`. Some hosts (often internal GitLab servers behind a VPN) drop TCP connects when several SSH connections open at once, which looked like "VPN not connected". So the app:
+
+- shares one SSH connection per host: `ControlMaster=auto`, `ControlPersist=60`, `ControlPath=/tmp/git-events-monitor-<uid>/%C`. The directory is created with mode 0700 and used only when it is a real directory owned by the user and closed to others; otherwise ssh runs without sharing. It lives in `/tmp` because a Unix socket path must stay under 104 bytes (a path under `~/Library` is too long). Sockets expire 60 s after the last use;
+- groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
+- retries a fetch once, after 2 s, when it failed with the `vpn` kind.
 
 ## Dev mock
 
