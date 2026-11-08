@@ -11,7 +11,6 @@ import { installShortcuts } from "./shortcuts";
 import { applyTheme, currentTheme, onSystemThemeChange } from "./theme";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
 import { createTopbar, type Topbar } from "./topbar";
-import { createTabs } from "./tabs";
 import { createListView, type ListView } from "./views/list";
 import { createSettingsView } from "./views/settings";
 import { createSshView, type SshViewState } from "./views/ssh";
@@ -37,7 +36,7 @@ interface App {
   topbar: Topbar | null;
   listView: ListView | null;
   ssh: SshViewState;
-  /** Tab to return to from settings. */
+  /** View to return to from settings. */
   lastTab: TabRoute;
 }
 
@@ -163,8 +162,10 @@ function render(app: App): void {
   }
   app.topbar = createTopbar(
     route === "ssh" ? app.ssh.loading : app.snapshot.checking,
+    route === "list" ? null : route,
     {
       checkNow: () => refresh(app),
+      toggleSsh: () => navigate(app, route === "ssh" ? "list" : "ssh"),
       openSettings: () =>
         navigate(app, route === "settings" ? app.lastTab : "settings"),
     },
@@ -186,23 +187,24 @@ function render(app: App): void {
     return;
   }
   if (route === "ssh") {
-    view = createSshView(app.ssh);
+    view = createSshView(app.ssh, () => navigate(app, "list"));
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
     });
     view = app.listView.element;
   }
-  const tabs = createTabs(route === "ssh" ? "ssh" : "repos", (tab) =>
-    navigate(app, tab === "ssh" ? "ssh" : "list"),
-  );
-  app.root.replaceChildren(app.topbar.element, tabs, view);
+  app.root.replaceChildren(app.topbar.element, view);
   restoreScroll(app.root, offsets, previousRoute, route);
 }
 
 function escape(app: App): void {
   if (currentRoute() === "settings") {
     navigate(app, app.lastTab);
+    return;
+  }
+  if (currentRoute() === "ssh") {
+    navigate(app, "list");
     return;
   }
   if (app.listView?.clearFilter()) {

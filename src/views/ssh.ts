@@ -1,7 +1,8 @@
 import type { AgentKey, IdentityFile, SshHost, SshReport } from "../api";
-import { el } from "../dom";
+import { el, iconButton } from "../dom";
 import { formatDateTime } from "../format";
 import { t, type MessageKey } from "../i18n";
+import { icon } from "../icons";
 import {
   agentKeyText,
   hostTarget,
@@ -48,7 +49,7 @@ function agentKeyItem(key: AgentKey): HTMLElement {
 
 function agentSection(report: SshReport): HTMLElement {
   const section = el("section", "ssh-agent");
-  section.append(el("h2", "ssh-heading", t("sshAgent")));
+  section.append(el("h3", "ssh-heading", t("sshAgent")));
   if (report.agentStatus === "unavailable") {
     section.append(
       el("p", "ssh-agent-note is-error", t("sshAgentUnavailable")),
@@ -179,8 +180,15 @@ function body(state: SshViewState): HTMLElement {
   return box;
 }
 
-export function createSshView(state: SshViewState): HTMLElement {
+export function createSshView(
+  state: SshViewState,
+  goBack: () => void,
+): HTMLElement {
   const view = el("main", "view ssh-view");
-  view.append(subheader(state), body(state));
+  const header = el("div", "view-header");
+  const back = iconButton("back-button", t("back"), icon("arrowLeft"));
+  back.addEventListener("click", goBack);
+  header.append(back, el("h2", "view-title", t("sshTitle")));
+  view.append(header, subheader(state), body(state));
   return view;
 }

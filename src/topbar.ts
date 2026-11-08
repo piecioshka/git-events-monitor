@@ -4,17 +4,21 @@ import { icon } from "./icons";
 
 export interface TopbarHandlers {
   checkNow(): void;
+  toggleSsh(): void;
   openSettings(): void;
 }
+
+export type TopbarView = "ssh" | "settings" | null;
 
 export interface Topbar {
   element: HTMLElement;
   setChecking(checking: boolean): void;
 }
 
-/** Title, check now and settings; language and theme live in Settings. */
+/** Title, check now, SSH keys and settings; language and theme live in Settings. */
 export function createTopbar(
   checking: boolean,
+  activeView: TopbarView,
   handlers: TopbarHandlers,
 ): Topbar {
   const header = el("header", "topbar");
@@ -24,14 +28,19 @@ export function createTopbar(
   const check = iconButton("check-button", t("checkNow"), icon("refresh"));
   check.addEventListener("click", handlers.checkNow);
 
+  const ssh = iconButton("ssh-button", t("sshTitle"), icon("key"));
+  ssh.setAttribute("aria-pressed", String(activeView === "ssh"));
+  ssh.addEventListener("click", handlers.toggleSsh);
+
   const settings = iconButton(
     "settings-button",
     t("openSettings"),
     icon("settings"),
   );
+  settings.setAttribute("aria-pressed", String(activeView === "settings"));
   settings.addEventListener("click", handlers.openSettings);
 
-  actions.append(check, settings);
+  actions.append(check, ssh, settings);
   header.append(title, actions);
 
   const setChecking = (value: boolean): void => {

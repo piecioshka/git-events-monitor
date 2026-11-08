@@ -26,7 +26,7 @@ describe("resolveShortcut", () => {
     expect(resolveShortcut(key("Escape"))).toBe("escape");
   });
 
-  it("switches tabs with 1 and 2 outside text fields", () => {
+  it("switches views with 1 and 2 outside text fields", () => {
     expect(resolveShortcut(key("1"))).toBe("showRepos");
     expect(resolveShortcut(key("2"))).toBe("showSsh");
     expect(resolveShortcut(key("2", { inEditable: true }))).toBeNull();
