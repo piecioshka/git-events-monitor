@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { RepoEvent, RepoStatus } from "./api";
-import { aggregateEvents, groupByDay } from "./events-model";
+import type { EventKind, RepoEvent, RepoStatus } from "./api";
+import {
+  aggregateEvents,
+  groupByDay,
+  hideKinds,
+  parseHiddenKinds,
+} from "./events-model";
 
 function event(at: number, refName = "origin/main"): RepoEvent {
   return { kind: "newCommits", refName, count: 1, at };
@@ -61,5 +66,39 @@ describe("groupByDay", () => {
       ["1970-01-02", 2],
       ["1970-01-01", 1],
     ]);
+  });
+});
+
+describe("hideKinds", () => {
+  const items = aggregateEvents([
+    repo("a", [event(2), { ...event(1), kind: "forcePush" }]),
+  ]);
+
+  it("keeps everything when no kind is hidden", () => {
+    expect(hideKinds(items, new Set())).toHaveLength(2);
+  });
+
+  it("drops events of the hidden kinds", () => {
+    const visible = hideKinds(items, new Set<EventKind>(["newCommits"]));
+    expect(visible.map((item) => item.event.kind)).toEqual(["forcePush"]);
+  });
+});
+
+describe("parseHiddenKinds", () => {
+  it("reads the stored kinds", () => {
+    expect([...parseHiddenKinds('["newTag","forcePush"]')].sort()).toEqual([
+      "forcePush",
+      "newTag",
+    ]);
+  });
+
+  it("ignores unknown kinds", () => {
+    expect([...parseHiddenKinds('["newTag","bogus",7]')]).toEqual(["newTag"]);
+  });
+
+  it("treats missing or broken values as nothing hidden", () => {
+    expect(parseHiddenKinds(null).size).toBe(0);
+    expect(parseHiddenKinds("not json").size).toBe(0);
+    expect(parseHiddenKinds('{"a":1}').size).toBe(0);
   });
 });

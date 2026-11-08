@@ -658,6 +658,51 @@ button {
 
 /* Events feed */
 
+.feed-filter {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px var(--gutter);
+  border-bottom: 1px solid var(--separator);
+}
+
+.feed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--separator);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.feed-chip:hover {
+  background: var(--surface-hover);
+}
+
+.feed-chip[aria-pressed="true"] {
+  border-color: var(--event-color);
+  background: var(--surface);
+  color: var(--event-color);
+}
+
+.feed-chip-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--event-color);
+  border-radius: 50%;
+}
+
+.feed-chip[aria-pressed="true"] .feed-chip-dot {
+  background: var(--event-color);
+}
+
 .feed-day-title {
   position: sticky;
   top: 0;
@@ -688,31 +733,38 @@ button {
   color: var(--event-color);
 }
 
-.feed-item.event-newCommits {
+.feed-item.event-newCommits,
+.feed-chip.event-newCommits {
   --event-color: var(--event-commits);
 }
 
-.feed-item.event-forcePush {
+.feed-item.event-forcePush,
+.feed-chip.event-forcePush {
   --event-color: var(--event-force);
 }
 
-.feed-item.event-newBranch {
+.feed-item.event-newBranch,
+.feed-chip.event-newBranch {
   --event-color: var(--event-new-branch);
 }
 
-.feed-item.event-deletedBranch {
+.feed-item.event-deletedBranch,
+.feed-chip.event-deletedBranch {
   --event-color: var(--event-deleted-branch);
 }
 
-.feed-item.event-newTag {
+.feed-item.event-newTag,
+.feed-chip.event-newTag {
   --event-color: var(--event-new-tag);
 }
 
-.feed-item.event-movedTag {
+.feed-item.event-movedTag,
+.feed-chip.event-movedTag {
   --event-color: var(--event-moved-tag);
 }
 
-.feed-item.event-deletedTag {
+.feed-item.event-deletedTag,
+.feed-chip.event-deletedTag {
   --event-color: var(--event-deleted-tag);
 }
 

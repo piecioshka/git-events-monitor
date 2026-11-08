@@ -1,9 +1,12 @@
+import type { EventKind } from "./api";
+import { parseHiddenKinds } from "./events-model";
 import { parseRepoSort, type RepoSort } from "./list-model";
 
 export type RepoViewMode = "list" | "tree";
 
 const VIEW_KEY = "git-events-monitor:repoView";
 const SORT_KEY = "git-events-monitor:repoSort";
+const HIDDEN_KINDS_KEY = "git-events-monitor:hiddenEventKinds";
 
 export function parseViewMode(value: string | null): RepoViewMode {
   return value === "tree" ? "tree" : "list";
@@ -40,4 +43,12 @@ export function loadRepoSort(): RepoSort {
 
 export function saveRepoSort(mode: RepoSort): void {
   writePreference(SORT_KEY, mode);
+}
+
+export function loadHiddenKinds(): Set<EventKind> {
+  return parseHiddenKinds(readPreference(HIDDEN_KINDS_KEY));
+}
+
+export function saveHiddenKinds(hidden: ReadonlySet<EventKind>): void {
+  writePreference(HIDDEN_KINDS_KEY, JSON.stringify([...hidden]));
 }

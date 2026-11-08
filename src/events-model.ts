@@ -1,5 +1,15 @@
-import type { RepoEvent, RepoStatus } from "./api";
+import type { EventKind, RepoEvent, RepoStatus } from "./api";
 import { formatDateTime } from "./format";
+
+export const EVENT_KINDS: readonly EventKind[] = [
+  "newCommits",
+  "forcePush",
+  "newBranch",
+  "deletedBranch",
+  "newTag",
+  "movedTag",
+  "deletedTag",
+];
 
 export interface FeedItem {
   repo: RepoStatus;
@@ -34,4 +44,24 @@ export function groupByDay(items: readonly FeedItem[]): FeedDay[] {
     }
   }
   return days;
+}
+
+export function hideKinds(
+  items: readonly FeedItem[],
+  hidden: ReadonlySet<EventKind>,
+): FeedItem[] {
+  return items.filter((item) => !hidden.has(item.event.kind));
+}
+
+export function parseHiddenKinds(value: string | null): Set<EventKind> {
+  if (value === null) {
+    return new Set();
+  }
+  try {
+    const parsed: unknown = JSON.parse(value);
+    const stored: unknown[] = Array.isArray(parsed) ? parsed : [];
+    return new Set(EVENT_KINDS.filter((kind) => stored.includes(kind)));
+  } catch {
+    return new Set();
+  }
 }
