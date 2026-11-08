@@ -82,6 +82,9 @@ pub enum AccessErrorKind {
 pub struct AccessError {
     pub kind: AccessErrorKind,
     pub message: String,
+    /// Host of the remote that failed (SSH host or alias, or the URL host).
+    #[serde(default)]
+    pub host: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -148,6 +151,18 @@ pub struct PersistedState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn access_error_serializes_host() {
+        let e = AccessError {
+            kind: AccessErrorKind::Vpn,
+            message: "m".into(),
+            host: Some("git.example.com".into()),
+        };
+        let v = serde_json::to_value(&e).unwrap();
+        assert_eq!(v["host"], "git.example.com");
+        assert_eq!(v["kind"], "vpn");
+    }
 
     #[test]
     fn settings_default_matches_spec() {

@@ -5,7 +5,7 @@ use crate::model::{
     AccessError, AccessErrorKind, PersistedRepo, PersistedState, RefMap, RepoEvent, RepoStatus,
     Settings, Snapshot,
 };
-use crate::ssh::ssh_host_of;
+use crate::ssh::{remote_host, ssh_host_of};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -93,8 +93,14 @@ async fn check_repo(
     timeout: Duration,
 ) -> RepoOutcome {
     let has_remote = remote_url.is_some();
-    let refs = if has_remote {
-        fetch_refs(&found.path, timeout).await.map(Some)
+    let refs = if let Some(url) = remote_url.as_deref() {
+        fetch_refs(&found.path, timeout)
+            .await
+            .map(Some)
+            .map_err(|e| AccessError {
+                host: remote_host(url),
+                ..e
+            })
     } else {
         Ok(None)
     };
@@ -109,6 +115,7 @@ async fn check_repo(
 /// Outcome of a repo whose task panicked or was cancelled: an internal error,
 /// so it does not look like a repo without a remote.
 fn internal_error_outcome(found: &FoundRepo, remote_url: Option<String>) -> RepoOutcome {
+    let host = remote_url.as_deref().and_then(remote_host);
     RepoOutcome {
         found: found.clone(),
         has_remote: remote_url.is_some(),
@@ -116,6 +123,7 @@ fn internal_error_outcome(found: &FoundRepo, remote_url: Option<String>) -> Repo
         refs: Err(AccessError {
             kind: AccessErrorKind::Other,
             message: "internal error".into(),
+            host,
         }),
     }
 }
@@ -360,6 +368,7 @@ mod tests {
         let error = |kind| AccessError {
             kind,
             message: String::new(),
+            host: None,
         };
         assert!(should_retry(&error(AccessErrorKind::Vpn), 0));
         assert!(!should_retry(&error(AccessErrorKind::Vpn), 1));
@@ -447,10 +456,9 @@ mod tests {
         assert_eq!(snap.repos.len(), 2);
         let bad_status = snap.repos.iter().find(|r| r.name == "bad").unwrap();
         let good = snap.repos.iter().find(|r| r.name == "repo").unwrap();
-        assert_eq!(
-            bad_status.error.as_ref().unwrap().kind,
-            AccessErrorKind::Vpn
-        );
+        let bad_error = bad_status.error.as_ref().unwrap();
+        assert_eq!(bad_error.kind, AccessErrorKind::Vpn);
+        assert_eq!(bad_error.host.as_deref(), Some("10.255.255.1"));
         assert!(good.error.is_none());
         assert!(!state.repos.contains_key(&bad_status.path));
     }
@@ -470,7 +478,8 @@ mod tests {
             &["remote", "set-url", "origin", "/nonexistent/repo.git"],
         );
         let snap = m.run_cycle(&s, &mut state, &rec, T).await;
-        assert!(snap.repos[0].error.is_some());
+        // A local path has no host to name.
+        assert_eq!(snap.repos[0].error.as_ref().unwrap().host, None);
         assert!(rec.0.lock().unwrap().is_empty());
         let key = &snap.repos[0].path;
         assert_eq!(state.repos[key].refs, before.repos[key].refs);
@@ -506,6 +515,7 @@ mod tests {
         let err = outcome.refs.unwrap_err();
         assert_eq!(err.kind, AccessErrorKind::Other);
         assert_eq!(err.message, "internal error");
+        assert_eq!(err.host.as_deref(), Some("h"));
     }
 
     #[tokio::test]

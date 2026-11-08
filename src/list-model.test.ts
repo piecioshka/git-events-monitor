@@ -43,7 +43,10 @@ describe("sortRepos", () => {
     const sorted = sortRepos([
       repo({ name: "old", latestRemote: commitAt(10) }),
       repo({ name: "none", hasRemote: false }),
-      repo({ name: "broken", error: { kind: "vpn", message: "timeout" } }),
+      repo({
+        name: "broken",
+        error: { kind: "vpn", message: "timeout", host: null },
+      }),
       repo({ name: "new", latestRemote: commitAt(20) }),
       repo({ name: "also-none", hasRemote: false }),
     ]);
@@ -75,7 +78,10 @@ describe("repoStatusKind", () => {
   it("shows the error even for a repo without a remote", () => {
     expect(
       repoStatusKind(
-        repo({ hasRemote: false, error: { kind: "other", message: "boom" } }),
+        repo({
+          hasRemote: false,
+          error: { kind: "other", message: "boom", host: null },
+        }),
       ),
     ).toBe("error");
     expect(repoStatusKind(repo({ hasRemote: false }))).toBe("noRemote");

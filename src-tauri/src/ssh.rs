@@ -104,6 +104,26 @@ pub fn ssh_host_of(url: &str) -> Option<String> {
     valid_host(host).then(|| host.to_string())
 }
 
+/// Host of a remote URL for messages: the SSH host (or alias) for SSH
+/// remotes, the host of other `scheme://` URLs, `None` for local paths and
+/// `file://` URLs.
+pub fn remote_host(url: &str) -> Option<String> {
+    if let Some(host) = ssh_host_of(url) {
+        return Some(host);
+    }
+    let (scheme, rest) = url.trim().split_once("://")?;
+    if scheme == "file" {
+        return None;
+    }
+    let authority = rest.split('/').next().unwrap_or_default();
+    let without_user = match authority.rsplit_once('@') {
+        Some((_, host)) => host,
+        None => authority,
+    };
+    let host = without_user.split(':').next().unwrap_or_default();
+    valid_host(host).then(|| host.to_string())
+}
+
 /// Rejects empty hosts and anything `ssh` could read as an option.
 fn valid_host(host: &str) -> bool {
     !host.is_empty() && !host.starts_with('-') && !host.chars().any(char::is_whitespace)
@@ -356,6 +376,29 @@ mod tests {
         // Never hand an option-like host to `ssh -G`.
         assert_eq!(ssh_host_of("-oProxyCommand=x:repo"), None);
         assert_eq!(ssh_host_of("ssh://-oProxyCommand=x/repo"), None);
+    }
+
+    #[test]
+    fn remote_host_covers_ssh_https_and_local() {
+        assert_eq!(
+            remote_host("git@github.com:acme/repo.git").as_deref(),
+            Some("github.com")
+        );
+        assert_eq!(
+            remote_host("ssh://git@git.example.com:7999/x/repo.git").as_deref(),
+            Some("git.example.com")
+        );
+        assert_eq!(
+            remote_host("https://user@gitlab.example.com:8443/x/repo.git").as_deref(),
+            Some("gitlab.example.com")
+        );
+        assert_eq!(
+            remote_host("http://git.example.com/repo").as_deref(),
+            Some("git.example.com")
+        );
+        assert_eq!(remote_host("file:///tmp/repo.git"), None);
+        assert_eq!(remote_host("/Users/dev/repo"), None);
+        assert_eq!(remote_host("https:///repo"), None);
     }
 
     const SSH_G_SAMPLE: &str = "host github.com-work

@@ -51,7 +51,7 @@ function remoteLine(repo: RepoStatus): HTMLElement {
   const line = el("div", "repo-line repo-remote");
   if (repo.error !== null) {
     line.classList.add("is-error");
-    line.append(el("span", "repo-line-text", errorLabel(repo.error.kind)));
+    line.append(el("span", "repo-line-text", errorLabel(repo.error)));
     return line;
   }
   if (!repo.hasRemote) {

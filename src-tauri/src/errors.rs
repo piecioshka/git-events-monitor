@@ -39,7 +39,11 @@ pub fn classify(stderr: &str, timed_out: bool) -> AccessError {
         None if timed_out => "timeout".to_string(),
         None => String::new(),
     };
-    AccessError { kind, message }
+    AccessError {
+        kind,
+        message,
+        host: None,
+    }
 }
 
 fn first_line(stderr: &str) -> Option<String> {
@@ -61,6 +65,8 @@ mod tests {
             false,
         );
         assert_eq!(e.kind, AccessErrorKind::Vpn);
+        // The caller knows the remote; classify never guesses the host.
+        assert_eq!(e.host, None);
         assert!(e.message.starts_with("ssh: Could not resolve hostname"));
     }
 

@@ -1,4 +1,4 @@
-import type { AccessErrorKind, LocalHead, RepoEvent } from "./api";
+import type { AccessError, LocalHead, RepoEvent } from "./api";
 import { getLanguage, polishPlural, t } from "./i18n";
 
 function pad(n: number): string {
@@ -71,12 +71,14 @@ export function describeEvent(event: RepoEvent): string {
   return `${phrases[event.kind][lang]} ${event.refName}`;
 }
 
-export function errorLabel(kind: AccessErrorKind): string {
-  switch (kind) {
+/** Short error text for the list; names the host when the backend knows it. */
+export function errorLabel(error: Pick<AccessError, "kind" | "host">): string {
+  const host = error.host;
+  switch (error.kind) {
     case "vpn":
-      return t("errorVpn");
+      return host === null ? t("errorVpn") : t("errorVpnHost", { host });
     case "sshKey":
-      return t("errorSshKey");
+      return host === null ? t("errorSshKey") : t("errorSshKeyHost", { host });
     case "other":
       return t("errorOther");
   }

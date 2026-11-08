@@ -7,7 +7,7 @@ import {
   formatDateTime,
 } from "./format";
 import { setLanguage } from "./i18n";
-import type { LocalHead, RepoEvent } from "./api";
+import type { AccessErrorKind, LocalHead, RepoEvent } from "./api";
 
 function head(overrides: Partial<LocalHead>): LocalHead {
   return {
@@ -104,15 +104,41 @@ describe("describeEvent", () => {
 });
 
 describe("errorLabel", () => {
-  it("maps access error kinds", () => {
+  const err = (kind: AccessErrorKind, host: string | null = null) => ({
+    kind,
+    message: "",
+    host,
+  });
+
+  it("maps access error kinds without a host", () => {
     setLanguage("en");
-    expect(errorLabel("vpn")).toBe("No access - is VPN connected?");
-    expect(errorLabel("sshKey")).toBe("No access - missing SSH key");
-    expect(errorLabel("other")).toBe("Fetch failed");
+    expect(errorLabel(err("vpn"))).toBe("No access - is VPN connected?");
+    expect(errorLabel(err("sshKey"))).toBe("No access - missing SSH key");
+    expect(errorLabel(err("other"))).toBe("Fetch failed");
     setLanguage("pl");
-    expect(errorLabel("vpn")).toBe("Brak dostępu - czy VPN jest podłączony?");
-    expect(errorLabel("sshKey")).toBe("Brak dostępu - brak klucza SSH");
-    expect(errorLabel("other")).toBe("Błąd pobierania");
+    expect(errorLabel(err("vpn"))).toBe(
+      "Brak dostępu - czy VPN jest podłączony?",
+    );
+    expect(errorLabel(err("sshKey"))).toBe("Brak dostępu - brak klucza SSH");
+    expect(errorLabel(err("other"))).toBe("Błąd pobierania");
+  });
+
+  it("names the unreachable host", () => {
+    setLanguage("en");
+    expect(errorLabel(err("vpn", "git.example.com"))).toBe(
+      "No access to git.example.com - is VPN connected?",
+    );
+    expect(errorLabel(err("sshKey", "github.com-work"))).toBe(
+      "No access to github.com-work - missing SSH key",
+    );
+    expect(errorLabel(err("other", "git.example.com"))).toBe("Fetch failed");
+    setLanguage("pl");
+    expect(errorLabel(err("vpn", "git.example.com"))).toBe(
+      "Brak dostępu do git.example.com - czy VPN jest podłączony?",
+    );
+    expect(errorLabel(err("sshKey", "github.com-work"))).toBe(
+      "Brak dostępu do github.com-work - brak klucza SSH",
+    );
   });
 });
 

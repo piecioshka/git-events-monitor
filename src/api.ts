@@ -39,6 +39,8 @@ export type AccessErrorKind = "vpn" | "sshKey" | "other";
 export interface AccessError {
   kind: AccessErrorKind;
   message: string;
+  /** Host of the failing remote (SSH host or alias, or the URL host). */
+  host: string | null;
 }
 
 export interface CommitInfo {

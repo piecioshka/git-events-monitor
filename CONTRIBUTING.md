@@ -27,7 +27,7 @@ Backend (`src-tauri/src/`):
 - `model.rs` - shared types: settings, repo status, events, persisted state. Serialized as camelCase for the frontend.
 - `discovery.rs` - walks the workspaces and finds repositories. Skips `tmp`, `node_modules` and hidden directories, never follows symlinks below the workspace root and never descends into a repository.
 - `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind. Every call has a timeout and runs with a non-interactive `GIT_SSH_COMMAND` (see "How checking works").
-- `errors.rs` - classifies failed git network calls by stderr into `vpn`, `sshKey` or `other`.
+- `errors.rs` - classifies failed git network calls by stderr into `vpn`, `sshKey` or `other`. `monitor.rs` adds the host of the failing remote (`ssh::remote_host`: SSH host or alias, or the URL host for HTTPS), so the list says which host is unreachable.
 - `diff.rs` - compares two ref maps and turns the difference into events (new commits, force push, new or deleted branch, new, deleted or moved tag) and notification text.
 - `monitor.rs` - one check cycle: discovery, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), diff against the persisted state, notifications, snapshot for the UI.
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.

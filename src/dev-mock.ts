@@ -84,6 +84,7 @@ const sampleRepos: RepoStatus[] = [
     lastFetchAt: now - 3 * HOUR,
     error: {
       kind: "vpn",
+      host: "git.example.com",
       message:
         "ssh: connect to host git.example.com port 7999: Operation timed out\nfatal: Could not read from remote repository.",
     },
@@ -103,6 +104,7 @@ const sampleRepos: RepoStatus[] = [
     remoteUrl: "git@github.com:acme/payments-api.git",
     error: {
       kind: "sshKey",
+      host: "github.com",
       message:
         "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.",
     },
