@@ -162,6 +162,11 @@ function details(repo: RepoStatus): HTMLElement {
   if (repo.remoteUrl !== null) {
     detailRow(list, t("detailsRemote"), repo.remoteUrl);
   }
+  if (repo.webUrl !== null) {
+    const value = el("dd", "details-value");
+    value.append(externalLink("details-link", repo.webUrl, repo.webUrl));
+    list.append(el("dt", "details-label", t("detailsRepository")), value);
+  }
   if (repo.sshKey !== null) {
     detailRow(list, t("detailsSshKey"), repo.sshKey);
   }

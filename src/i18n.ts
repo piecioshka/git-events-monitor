@@ -40,6 +40,7 @@ const en = {
   errorSshKeyHost: "No access to {host} - missing SSH key",
   errorOther: "Fetch failed",
   detailsPath: "Path",
+  detailsRepository: "Repository",
   detailsSshKey: "SSH key",
   detailsRemote: "Remote",
   detailsError: "Error",

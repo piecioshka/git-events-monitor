@@ -454,6 +454,10 @@ button {
   text-decoration: underline;
 }
 
+.details-link {
+  color: var(--accent);
+}
+
 .repo-badge {
   flex: none;
   align-self: center;
