@@ -189,7 +189,8 @@ button {
   text-overflow: ellipsis;
 }
 
-@media (max-width: 500px) {
+/* Narrow window: no room. Wide window: the room goes to the button labels. */
+@media (max-width: 500px), (min-width: 700px) {
   .topbar-status-prefix {
     display: none;
   }
