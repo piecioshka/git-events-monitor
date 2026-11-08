@@ -19,6 +19,8 @@ function repo(overrides: Partial<RepoStatus>): RepoStatus {
     hasRemote: true,
     latestRemote: null,
     localHead: null,
+    untrackedFiles: 0,
+    unpushedCommits: 0,
     lastFetchAt: null,
     error: null,
     events: [],

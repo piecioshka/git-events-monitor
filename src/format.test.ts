@@ -6,6 +6,7 @@ import {
   formatAheadBehind,
   formatBuild,
   formatDateTime,
+  formatLocalChanges,
 } from "./format";
 import { setLanguage } from "./i18n";
 import type { AccessErrorKind, LocalHead, RepoEvent } from "./api";
@@ -177,5 +178,31 @@ describe("formatBuild", () => {
         commitTimestamp: null,
       }),
     ).toBe("unknown");
+  });
+});
+
+describe("formatLocalChanges", () => {
+  it("is empty when everything is pushed and tracked", () => {
+    setLanguage("en");
+    expect(
+      formatLocalChanges({ unpushedCommits: 0, untrackedFiles: 0 }),
+    ).toEqual([]);
+  });
+
+  it("names unpushed commits before untracked files", () => {
+    setLanguage("en");
+    expect(
+      formatLocalChanges({ unpushedCommits: 1, untrackedFiles: 3 }),
+    ).toEqual(["1 unpushed commit", "3 untracked files"]);
+  });
+
+  it("uses Polish plural forms", () => {
+    setLanguage("pl");
+    expect(
+      formatLocalChanges({ unpushedCommits: 5, untrackedFiles: 2 }),
+    ).toEqual(["5 niewypchniętych commitów", "2 nieśledzone pliki"]);
+    expect(
+      formatLocalChanges({ unpushedCommits: 1, untrackedFiles: 1 }),
+    ).toEqual(["1 niewypchnięty commit", "1 nieśledzony plik"]);
   });
 });

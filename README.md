@@ -22,7 +22,7 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 - 🛡️ Fetch only, never pull _(your files, local branches and local tags are never touched)_
 - 🔌 Tells you why a repository is unreachable _(VPN not connected vs. missing SSH key, shown in red without notification spam)_
 - 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, read-only)_
-- 🗂️ One glance per repository _(latest remote commit with author and date, plus your branch ahead/behind)_
+- 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits and untracked files)_
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
 - 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped by day, color-coded, filterable by event type)_

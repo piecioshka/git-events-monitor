@@ -271,6 +271,12 @@ impl Monitor {
             None
         };
         let local_head = git::local_head(&found.path).await;
+        let untracked_files = git::untracked_files(&found.path).await;
+        let unpushed_commits = if has_remote {
+            git::unpushed_commits(&found.path).await
+        } else {
+            0
+        };
         RepoStatus {
             path: key,
             name: found.name.clone(),
@@ -280,6 +286,8 @@ impl Monitor {
             has_remote,
             latest_remote,
             local_head,
+            untracked_files,
+            unpushed_commits,
             last_fetch_at: persisted.last_fetch_at,
             error,
             events: persisted.events,

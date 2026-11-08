@@ -20,6 +20,8 @@ function repo(
     hasRemote: false,
     latestRemote: null,
     localHead: null,
+    untrackedFiles: 0,
+    unpushedCommits: 0,
     lastFetchAt: null,
     error: hasError ? { kind: "vpn", message: "x", host: null } : null,
     events: [],

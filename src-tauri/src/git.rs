@@ -274,6 +274,24 @@ pub async fn local_head(repo: &Path) -> Option<LocalHead> {
     })
 }
 
+/// Commits on any local branch that no remote-tracking branch contains.
+pub async fn unpushed_commits(repo: &Path) -> u32 {
+    query(
+        repo,
+        &["rev-list", "--count", "--branches", "--not", "--remotes"],
+    )
+    .await
+    .and_then(|s| s.trim().parse().ok())
+    .unwrap_or(0)
+}
+
+/// Untracked files that are not ignored. `ls-files` never writes to the index.
+pub async fn untracked_files(repo: &Path) -> u32 {
+    query(repo, &["ls-files", "--others", "--exclude-standard", "-z"])
+        .await
+        .map_or(0, |s| s.matches('\0').count() as u32)
+}
+
 pub async fn count_commits(repo: &Path, old: &str, new: &str) -> Option<u32> {
     let range = format!("{old}..{new}");
     query(repo, &["rev-list", "--count", &range])
@@ -522,6 +540,23 @@ mod tests {
         assert_eq!(info.subject, "initial");
         assert!(info.timestamp > 0);
         assert!(!info.sha.is_empty());
+    }
+
+    #[tokio::test]
+    async fn counts_unpushed_commits_on_every_branch_and_untracked_files() {
+        let f = Fixture::new();
+        assert_eq!(unpushed_commits(&f.clone).await, 0);
+        assert_eq!(untracked_files(&f.clone).await, 0);
+
+        git(&f.clone, &["checkout", "-q", "-b", "local-only"]);
+        commit_file(&f.clone, "n.txt", "1", "not pushed");
+        git(&f.clone, &["checkout", "-q", "main"]);
+        assert_eq!(unpushed_commits(&f.clone).await, 1);
+
+        std::fs::write(f.clone.join(".gitignore"), "ignored.txt\n").unwrap();
+        std::fs::write(f.clone.join("ignored.txt"), "x").unwrap();
+        std::fs::write(f.clone.join("new file.txt"), "x").unwrap();
+        assert_eq!(untracked_files(&f.clone).await, 2);
     }
 
     #[tokio::test]

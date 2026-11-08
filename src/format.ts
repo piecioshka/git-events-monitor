@@ -1,4 +1,10 @@
-import type { AccessError, AppInfo, LocalHead, RepoEvent } from "./api";
+import type {
+  AccessError,
+  AppInfo,
+  LocalHead,
+  RepoEvent,
+  RepoStatus,
+} from "./api";
 import { getLanguage, polishPlural, t } from "./i18n";
 
 function pad(n: number): string {
@@ -37,6 +43,47 @@ export function formatAheadBehind(head: LocalHead): string {
     parts.push(`↓${head.behind}`);
   }
   return parts.join(" ");
+}
+
+function countPhrase(
+  count: number,
+  en: [string, string],
+  pl: [string, string, string],
+): string {
+  if (getLanguage() === "pl") {
+    return `${count} ${polishPlural(count, ...pl)}`;
+  }
+  return `${count} ${count === 1 ? en[0] : en[1]}`;
+}
+
+/** Work that exists only on this machine; empty when there is none. */
+export function formatLocalChanges(
+  repo: Pick<RepoStatus, "untrackedFiles" | "unpushedCommits">,
+): string[] {
+  const parts: string[] = [];
+  if (repo.unpushedCommits > 0) {
+    parts.push(
+      countPhrase(
+        repo.unpushedCommits,
+        ["unpushed commit", "unpushed commits"],
+        [
+          "niewypchnięty commit",
+          "niewypchnięte commity",
+          "niewypchniętych commitów",
+        ],
+      ),
+    );
+  }
+  if (repo.untrackedFiles > 0) {
+    parts.push(
+      countPhrase(
+        repo.untrackedFiles,
+        ["untracked file", "untracked files"],
+        ["nieśledzony plik", "nieśledzone pliki", "nieśledzonych plików"],
+      ),
+    );
+  }
+  return parts;
 }
 
 function newCommitsEn(count: number | null, ref: string): string {

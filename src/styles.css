@@ -570,6 +570,10 @@ button {
 }
 
 .repo-branch,
+.repo-changes {
+  color: var(--event-moved-tag);
+}
+
 .repo-local-branch {
   font-weight: 500;
 }

@@ -41,6 +41,8 @@ function repo(
       ahead: 0,
       behind: 0,
     },
+    untrackedFiles: 0,
+    unpushedCommits: 0,
     lastFetchAt: now - 300,
     error: null,
     events: [],
@@ -67,6 +69,8 @@ const sampleRepos: RepoStatus[] = [
       ahead: 0,
       behind: 3,
     },
+    untrackedFiles: 2,
+    unpushedCommits: 3,
     events: [
       event("newCommits", "origin/main", 0.3, 3),
       event("movedTag", "v2.4.0", 2),

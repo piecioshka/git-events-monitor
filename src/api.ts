@@ -68,6 +68,8 @@ export interface RepoStatus {
   hasRemote: boolean;
   latestRemote: CommitInfo | null;
   localHead: LocalHead | null;
+  untrackedFiles: number;
+  unpushedCommits: number;
   lastFetchAt: number | null;
   error: AccessError | null;
   events: RepoEvent[];

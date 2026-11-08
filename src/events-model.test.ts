@@ -21,6 +21,8 @@ function repo(name: string, events: RepoEvent[]): RepoStatus {
     hasRemote: true,
     latestRemote: null,
     localHead: null,
+    untrackedFiles: 0,
+    unpushedCommits: 0,
     lastFetchAt: null,
     error: null,
     events,

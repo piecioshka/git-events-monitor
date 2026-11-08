@@ -119,6 +119,10 @@ pub struct RepoStatus {
     pub has_remote: bool,
     pub latest_remote: Option<CommitInfo>,
     pub local_head: Option<LocalHead>,
+    /// Untracked files that are not ignored.
+    pub untracked_files: u32,
+    /// Commits on local branches missing from every remote-tracking branch.
+    pub unpushed_commits: u32,
     pub last_fetch_at: Option<i64>,
     pub error: Option<AccessError>,
     /// Newest first, max 50.

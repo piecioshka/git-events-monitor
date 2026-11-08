@@ -4,6 +4,7 @@ import {
   describeEvent,
   errorLabel,
   formatAheadBehind,
+  formatLocalChanges,
   formatDateTime,
 } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -116,6 +117,10 @@ function localLine(repo: RepoStatus): HTMLElement {
     sync.classList.add("is-behind");
   }
   text.append(sync);
+  const changes = formatLocalChanges(repo);
+  if (changes.length > 0) {
+    text.append(" · ", el("span", "repo-changes", changes.join(" · ")));
+  }
   line.append(text);
   return line;
 }
