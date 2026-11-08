@@ -1,4 +1,4 @@
-use crate::model::WindowWidth;
+use crate::model::{WindowHeight, WindowWidth};
 use std::time::{Duration, Instant};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
@@ -8,7 +8,8 @@ use tauri_plugin_positioner::{Position, WindowExt};
 
 pub const TRAY_ID: &str = "main";
 pub const WINDOW_LABEL: &str = "main";
-const WINDOW_HEIGHT: f64 = 560.0;
+/// Room left for the menu bar and the gap under it.
+const SCREEN_MARGIN: f64 = 80.0;
 const APP_NAME: &str = "Git Events Monitor";
 
 const MENU_OPEN: &str = "open";
@@ -112,12 +113,32 @@ fn place_window(app: &AppHandle, window: &WebviewWindow) {
     }
 }
 
+/// Keeps the window on a screen shorter than the chosen height.
+fn fit_height(wanted: f64, screen_height: Option<f64>) -> f64 {
+    screen_height.map_or(wanted, |height| wanted.min(height - SCREEN_MARGIN))
+}
+
+fn screen_height(window: &WebviewWindow) -> Option<f64> {
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten())?;
+    Some(
+        monitor
+            .size()
+            .to_logical::<f64>(monitor.scale_factor())
+            .height,
+    )
+}
+
 /// Resizes the window; an open window moves too, to stay under the tray icon.
-pub fn apply_width(app: &AppHandle, width: WindowWidth) {
+pub fn apply_size(app: &AppHandle, width: WindowWidth, height: WindowHeight) {
     let Some(window) = main_window(app) else {
         return;
     };
-    let _ = window.set_size(LogicalSize::new(width.pixels(), WINDOW_HEIGHT));
+    let height = fit_height(height.pixels(), screen_height(&window));
+    let _ = window.set_size(LogicalSize::new(width.pixels(), height));
     if window.is_visible().unwrap_or(false) {
         place_window(app, &window);
     }
@@ -194,6 +215,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_short_screen_limits_the_window_height() {
+        assert_eq!(fit_height(900.0, Some(1117.0)), 900.0);
+        assert_eq!(fit_height(900.0, Some(800.0)), 720.0);
+        assert_eq!(fit_height(900.0, None), 900.0);
+    }
+
+    #[test]
     fn startup_window_size_matches_the_default_mode() {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
@@ -202,7 +230,10 @@ mod tests {
             window["width"].as_f64(),
             Some(WindowWidth::default().pixels())
         );
-        assert_eq!(window["height"].as_f64(), Some(WINDOW_HEIGHT));
+        assert_eq!(
+            window["height"].as_f64(),
+            Some(WindowHeight::default().pixels())
+        );
     }
 
     #[test]

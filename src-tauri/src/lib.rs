@@ -167,7 +167,7 @@ struct SettingsChanges {
     workspaces: bool,
     autostart: bool,
     tray_visible: bool,
-    window_width: bool,
+    window_size: bool,
 }
 
 fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
@@ -177,7 +177,7 @@ fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
         workspaces: old.workspaces != new.workspaces,
         autostart: old.launch_at_login != new.launch_at_login,
         tray_visible: old.tray_visible != new.tray_visible,
-        window_width: old.window_width != new.window_width,
+        window_size: old.window_width != new.window_width || old.window_height != new.window_height,
     }
 }
 
@@ -294,8 +294,8 @@ fn save_settings(
         ctx.mark_shown();
         tray::apply_visibility(&app, new.tray_visible);
     }
-    if changes.window_width {
-        tray::apply_width(&app, new.window_width);
+    if changes.window_size {
+        tray::apply_size(&app, new.window_width, new.window_height);
     }
     if changes.autostart {
         sync_autostart(&app, new.launch_at_login);
@@ -498,7 +498,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     tray::create(&handle)?;
     tray::apply_visibility(&handle, settings.tray_visible);
-    tray::apply_width(&handle, settings.window_width);
+    tray::apply_size(&handle, settings.window_width, settings.window_height);
     if let Some(window) = app.get_webview_window(tray::WINDOW_LABEL) {
         let events_handle = handle.clone();
         window.on_window_event(move |event| on_window_event(&events_handle, event));
@@ -607,14 +607,19 @@ mod tests {
                 workspaces: true,
                 autostart: true,
                 tray_visible: false,
-                window_width: false,
+                window_size: false,
             }
         );
         let wider = Settings {
             window_width: model::WindowWidth::Wide,
             ..Settings::default()
         };
-        assert!(settings_changes(&old, &wider).window_width);
+        assert!(settings_changes(&old, &wider).window_size);
+        let taller = Settings {
+            window_height: model::WindowHeight::Tall,
+            ..Settings::default()
+        };
+        assert!(settings_changes(&old, &taller).window_size);
         let tray_off = Settings {
             tray_visible: false,
             ..Settings::default()

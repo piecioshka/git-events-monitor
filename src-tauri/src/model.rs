@@ -26,6 +26,26 @@ impl WindowWidth {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub enum WindowHeight {
+    Short,
+    #[default]
+    Medium,
+    Tall,
+}
+
+impl WindowHeight {
+    /// Logical pixels.
+    pub fn pixels(self) -> f64 {
+        match self {
+            WindowHeight::Short => 620.0,
+            WindowHeight::Medium => 760.0,
+            WindowHeight::Tall => 900.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum ColorTheme {
     CatppuccinMocha,
     Darcula,
@@ -61,6 +81,7 @@ pub struct Settings {
     pub tray_visible: bool,
     pub launch_at_login: bool,
     pub window_width: WindowWidth,
+    pub window_height: WindowHeight,
     pub color_theme: ColorTheme,
     pub sounds_enabled: bool,
     pub muted_sounds: Vec<EventKind>,
@@ -76,6 +97,7 @@ impl Default for Settings {
             tray_visible: true,
             launch_at_login: true,
             window_width: WindowWidth::default(),
+            window_height: WindowHeight::default(),
             color_theme: ColorTheme::default(),
             sounds_enabled: true,
             muted_sounds: Vec::new(),
@@ -236,6 +258,12 @@ mod tests {
         let s: Settings = serde_json::from_str(r#"{"intervalMinutes": 7}"#).unwrap();
         assert_eq!(s.interval_minutes, 7);
         assert_eq!(s.window_width, WindowWidth::Medium);
+    }
+
+    #[test]
+    fn window_heights_grow() {
+        assert!(WindowHeight::Short.pixels() < WindowHeight::Medium.pixels());
+        assert!(WindowHeight::Medium.pixels() < WindowHeight::Tall.pixels());
     }
 
     #[test]

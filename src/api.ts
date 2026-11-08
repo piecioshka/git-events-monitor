@@ -27,6 +27,8 @@ export type ColorTheme =
   | "solarizedDark"
   | "tokyoNight";
 
+export type WindowHeight = "short" | "medium" | "tall";
+
 export type WindowWidth = "narrow" | "medium" | "wide";
 
 export interface Settings {
@@ -37,6 +39,7 @@ export interface Settings {
   trayVisible: boolean;
   launchAtLogin: boolean;
   windowWidth: WindowWidth;
+  windowHeight: WindowHeight;
   colorTheme: ColorTheme;
   soundsEnabled: boolean;
   mutedSounds: EventKind[];

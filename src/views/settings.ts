@@ -3,6 +3,7 @@ import type {
   ColorTheme,
   EventKind,
   Settings,
+  WindowHeight,
   WindowWidth,
 } from "../api";
 import { EVENT_KINDS, kindLabels } from "../events-model";
@@ -62,6 +63,24 @@ function toggleRow(
   return row;
 }
 
+function selectRow(label: MessageKey, select: HTMLSelectElement): HTMLElement {
+  const row = el("label", "settings-row");
+  row.append(el("span", "settings-label", t(label)), select);
+  return row;
+}
+
+function heightRow(deps: SettingsViewDeps): HTMLElement {
+  const options: ReadonlyArray<{ value: WindowHeight; label: string }> = [
+    { value: "short", label: t("heightShort") },
+    { value: "medium", label: t("heightMedium") },
+    { value: "tall", label: t("heightTall") },
+  ];
+  const select = selectControl(options, deps.settings.windowHeight, (height) =>
+    deps.save((current) => ({ ...current, windowHeight: height })),
+  );
+  return selectRow("windowHeight", select);
+}
+
 function themeRow(deps: SettingsViewDeps): HTMLElement {
   const options: ReadonlyArray<{ value: ColorTheme; label: string }> = [
     { value: "catppuccinMocha", label: t("themeCatppuccinMocha") },
@@ -91,9 +110,7 @@ function themeRow(deps: SettingsViewDeps): HTMLElement {
     deps.settings.colorTheme,
     (colorTheme) => deps.save((current) => ({ ...current, colorTheme })),
   );
-  const row = el("label", "settings-row");
-  row.append(el("span", "settings-label", t("colorTheme")), select);
-  return row;
+  return selectRow("colorTheme", select);
 }
 
 function widthRow(deps: SettingsViewDeps): HTMLElement {
@@ -105,9 +122,7 @@ function widthRow(deps: SettingsViewDeps): HTMLElement {
   const select = selectControl(options, deps.settings.windowWidth, (width) =>
     deps.save((current) => ({ ...current, windowWidth: width })),
   );
-  const row = el("label", "settings-row");
-  row.append(el("span", "settings-label", t("windowWidth")), select);
-  return row;
+  return selectRow("windowWidth", select);
 }
 
 function workspacesSection(deps: SettingsViewDeps): HTMLElement {
@@ -324,6 +339,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
       themeRow(deps),
       widthRow(deps),
+      heightRow(deps),
     ),
     soundsSection(deps),
     uninstallSection(deps),
