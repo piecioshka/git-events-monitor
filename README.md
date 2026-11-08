@@ -22,12 +22,12 @@ In the background it only fetches, so your working trees and local branches stay
 - 🛡️ Background checks only fetch _(your files and local branches change only when you press Pull, and local tags never do)_
 - ⬇️ One-click pull per repository _(fast-forward only, shown when the repository is behind)_
 - 🔌 Tells you why a repository is unreachable _(VPN not connected vs. missing SSH key, shown in red without notification spam)_
-- 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, read-only)_
+- 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, with the key shown next to each repository; read-only)_
 - 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits, untracked files and a label on private GitHub repositories)_
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
-- 🪶 Lightweight _(about 13 MB, built with Tauri and Rust, no Electron)_
+- 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped into collapsible days, color-coded, filterable by event type)_
-- 🔗 Every commit links to its page on GitHub _(from the repository list and the event feed)_
+- 🔗 Commits, tags, branches and repositories link to their pages on GitHub _(from the repository list, the event feed and the details)_
 - 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter, a problems-only view and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🔊 A different sound for each kind of event _(turn them all off or pick which ones you want, with a preview in Settings)_

@@ -33,6 +33,9 @@ Backend (`src-tauri/src/`):
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
 - `ssh.rs` - read-only "SSH keys" report: finds the SSH host (or `~/.ssh/config` alias) of every repository remote, resolves it with `ssh -G` (prints the config, never connects), lists agent keys with `ssh-add -l` and fingerprints identity files with `ssh-keygen -lf` on their `.pub` files. Private keys are only checked for existence, never read. Every command has a 5 s timeout. When no `IdentityFile` is configured, `ssh -G` lists ssh's built-in defaults (`~/.ssh/id_rsa`, `id_ed25519` and so on); they are marked `isDefault` and the view hides the missing ones, while a missing file the user configured stays red.
 - `ssh::first_keys` gives the repository details the key ssh offers first for each host, from the same data as the report and without connecting anywhere.
+- `links.rs` - GitHub pages of events and the page a notification opens.
+- `notifications.rs` - macOS notifications that report a click.
+- `visibility.rs` - private or public, and the web page of GitHub remotes (see "Private label").
 - `sounds.rs` - one macOS system sound per kind of event, played with `afplay`; one check plays each kind once.
 - `tray.rs` - menu bar icon, its menu, the popover window position and its width mode.
 - `uninstall.rs` - the list of files the app leaves on the disk and their removal (see "Uninstall").
@@ -42,7 +45,7 @@ Frontend (`src/`, vanilla TypeScript):
 
 - `main.ts` - app state, routing (`#/` repositories, `#/events` events, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
 - `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
-- `views/list.ts`, `views/events.ts`, `views/ssh.ts`, `views/settings.ts` - the views, with the shared title bar in `views/header.ts`; `list-model.ts`, `tree-model.ts`, `events-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic (`tree-model.ts` groups repositories by folder for the tree view); `list-prefs.ts` remembers the list or tree choice, the sort order and the hidden event types in `localStorage`; the SSH keys view opens from the key button in the topbar (`topbar.ts`).
+- `views/list.ts`, `views/events.ts`, `views/ssh.ts`, `views/settings.ts` - the views, with the shared title bar in `views/header.ts` and the event text in `views/event-text.ts`; `list-model.ts`, `tree-model.ts`, `events-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic (`tree-model.ts` groups repositories by folder for the tree view); `list-prefs.ts` remembers the list or tree choice, the sort order and the hidden event types in `localStorage`; the SSH keys view opens from the key button in the topbar (`topbar.ts`).
 - `topbar.ts` - the top bar: app icon, title, check now and the home, events, SSH keys and settings buttons. Their text labels appear only in the wide window mode (a CSS media query).
 - `i18n.ts` (UI strings, English only), `format.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
 
@@ -104,5 +107,5 @@ It reads remotes with `git remote`, then runs `ssh -G`, `ssh-add -l` and `ssh-ke
 
 Settings and state live in `~/Library/Application Support/com.piecioshka.git-events-monitor`:
 
-- `settings.json` - workspaces, interval, switches, window width
-- `state.json` - last known refs, events and last fetch time per repository
+- `settings.json` - workspaces, interval, switches, window width, sounds
+- `state.json` - last known refs, events, last fetch time and private or public status per repository
