@@ -6,6 +6,7 @@ use crate::model::{
     Settings, Snapshot,
 };
 use crate::ssh::{remote_host, ssh_host_of};
+use crate::visibility;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -252,6 +253,7 @@ impl Monitor {
         for outcome in outcomes {
             repos.push(self.apply(outcome, settings, state, notifier, now).await);
         }
+        visibility::refresh(&mut repos, state, now).await;
         state.last_check_at = Some(now);
         Snapshot {
             repos,
@@ -318,6 +320,7 @@ impl Monitor {
             last_fetch_at,
             error,
             events,
+            is_private: false,
         }
     }
 }

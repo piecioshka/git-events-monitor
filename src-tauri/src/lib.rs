@@ -8,6 +8,7 @@ pub mod ssh;
 pub mod store;
 pub mod tray;
 pub mod uninstall;
+pub mod visibility;
 
 use model::{AppInfo, PersistedState, RepoStatus, Settings, Snapshot};
 use monitor::{Monitor, Notifier};

@@ -41,6 +41,7 @@ function repo(
       ahead: 0,
       behind: 0,
     },
+    isPrivate: false,
     untrackedFiles: 0,
     unpushedCommits: 0,
     lastFetchAt: now - 300,
@@ -69,6 +70,7 @@ const sampleRepos: RepoStatus[] = [
       ahead: 0,
       behind: 3,
     },
+    isPrivate: true,
     untrackedFiles: 2,
     unpushedCommits: 3,
     events: [

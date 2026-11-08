@@ -66,6 +66,8 @@ export interface RepoStatus {
   hasRemote: boolean;
   latestRemote: CommitInfo | null;
   localHead: LocalHead | null;
+  /** Known only for GitHub; false when unknown. */
+  isPrivate: boolean;
   untrackedFiles: number;
   unpushedCommits: number;
   lastFetchAt: number | null;

@@ -23,7 +23,7 @@ In the background it only fetches, so your working trees and local branches stay
 - ⬇️ One-click pull per repository _(fast-forward only, shown when the repository is behind)_
 - 🔌 Tells you why a repository is unreachable _(VPN not connected vs. missing SSH key, shown in red without notification spam)_
 - 🔑 Shows which SSH key git will use for every SSH host _(identity files, agent keys and an IdentitiesOnly warning, read-only)_
-- 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits and untracked files)_
+- 🗂️ One glance per repository _(latest remote commit with author and date, your branch ahead/behind, unpushed commits, untracked files and a label on private GitHub repositories)_
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
 - 🪶 Lightweight _(about 13 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped into collapsible days, color-coded, filterable by event type)_

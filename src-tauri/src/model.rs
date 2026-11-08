@@ -131,6 +131,8 @@ pub struct RepoStatus {
     pub error: Option<AccessError>,
     /// Newest first, max 50.
     pub events: Vec<RepoEvent>,
+    /// Known only for GitHub; false when unknown.
+    pub is_private: bool,
 }
 
 /// What the Settings view shows about the running build.
@@ -156,6 +158,8 @@ pub struct PersistedRepo {
     pub refs: RefMap,
     pub events: Vec<RepoEvent>,
     pub last_fetch_at: Option<i64>,
+    pub is_private: Option<bool>,
+    pub visibility_checked_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

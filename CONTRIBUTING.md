@@ -54,6 +54,10 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 - groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
 - retries a fetch once, after 2 s, when it failed with the `vpn` kind.
 
+## Private label
+
+`visibility.rs` runs an anonymous `git ls-remote` on the public HTTPS address of github.com remotes, once a day per repository and only after a successful fetch. A public repository answers, a private one asks to log in. It needs no token and ignores the user's git config, so a credential helper or `url.insteadOf` cannot change the answer. Other hosts get no label.
+
 ## Pull
 
 The Pull button is the only thing that changes a working tree. `git::pull` runs `git pull --ff-only --no-rebase --no-tags --no-autostash` in one repository, so anything but a fast-forward fails and leaves the repository as it was. `pull_repo` takes the state lock first, which keeps it from racing a running check.

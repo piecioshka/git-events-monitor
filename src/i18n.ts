@@ -10,6 +10,7 @@ const en = {
   repoCountOne: "1 repository",
   filterPlaceholder: "Filter repositories",
   filterLabel: "Filter repositories by name or path",
+  privateRepo: "Private",
   sortLabel: "Sort",
   problemsFilter: "Problems",
   problemsFilterTitle: "Show only repositories with a problem",

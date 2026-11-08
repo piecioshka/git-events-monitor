@@ -205,6 +205,9 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
 
   const head = el("div", "repo-head");
   head.append(el("span", "status-dot"), el("span", "repo-name", repo.name));
+  if (repo.isPrivate) {
+    head.append(el("span", "repo-badge", t("privateRepo")));
+  }
   if (showPath && repo.relativePath !== repo.name) {
     head.append(el("span", "repo-path", repo.relativePath));
   }

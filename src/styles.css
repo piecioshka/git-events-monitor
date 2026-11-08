@@ -444,6 +444,17 @@ button {
   text-overflow: ellipsis;
 }
 
+.repo-badge {
+  flex: none;
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
 .repo-path {
   flex: 0 1 auto;
   min-width: 0;
