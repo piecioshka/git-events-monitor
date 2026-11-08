@@ -43,7 +43,8 @@ pub struct SshHost {
     pub identities_only: bool,
     pub identity_agent: Option<String>,
     pub identity_files: Vec<IdentityFile>,
-    /// IdentitiesOnly is off and the agent has keys, so ssh offers those first.
+    /// An agent key unrelated to this host is offered before an identity file
+    /// that is not loaded in the agent.
     pub agent_keys_may_win: bool,
     /// Names of the repositories using this host, sorted.
     pub repos: Vec<String>,
@@ -213,6 +214,26 @@ pub fn uses_default_identities(paths: &[String]) -> bool {
             .all(|path| DEFAULT_IDENTITY_FILES.contains(&path.as_str()))
 }
 
+/// ssh offers agent keys matching an identity file first, then the other
+/// agent keys, then the remaining files, so another agent key can only win
+/// over an identity file that is not loaded in the agent. Missing default
+/// files do not count: nobody configured them.
+pub fn agent_keys_may_win(
+    identities_only: bool,
+    agent_keys: &[AgentKey],
+    identity_files: &[IdentityFile],
+) -> bool {
+    let has_other_agent_key = agent_keys.iter().any(|key| {
+        !identity_files
+            .iter()
+            .any(|file| file.fingerprint.as_deref() == Some(key.fingerprint.as_str()))
+    });
+    let has_file_outside_agent = identity_files
+        .iter()
+        .any(|file| !file.in_agent && (file.exists || !file.is_default));
+    !identities_only && has_other_agent_key && has_file_outside_agent
+}
+
 /// Expands a leading `~/` with `home` (for file checks only).
 pub fn expand_home(path: &str, home: Option<&str>) -> PathBuf {
     match (path.strip_prefix("~/"), home) {
@@ -334,8 +355,12 @@ pub async fn build_report(repos: &[(String, Option<String>)]) -> SshReport {
             user: config.user,
             identities_only: config.identities_only,
             identity_agent: config.identity_agent,
+            agent_keys_may_win: agent_keys_may_win(
+                config.identities_only,
+                &agent_keys,
+                &identity_files,
+            ),
             identity_files,
-            agent_keys_may_win: !config.identities_only && !agent_keys.is_empty(),
             repos: repo_names,
         });
     }
@@ -549,6 +574,79 @@ pubkeyauthentication true
         ])));
         assert!(!uses_default_identities(&list(&["/Users/dev/.ssh/id_rsa"])));
         assert!(!uses_default_identities(&[]));
+    }
+
+    fn agent_key(fingerprint: &str) -> AgentKey {
+        AgentKey {
+            bits: Some(256),
+            fingerprint: fingerprint.into(),
+            comment: String::new(),
+            key_type: "ED25519".into(),
+        }
+    }
+
+    fn identity(fingerprint: Option<&str>, exists: bool, in_agent: bool) -> IdentityFile {
+        IdentityFile {
+            path: "~/.ssh/id_test".into(),
+            exists,
+            fingerprint: fingerprint.map(str::to_string),
+            in_agent,
+            is_default: false,
+        }
+    }
+
+    #[test]
+    fn configured_key_in_agent_is_offered_before_other_agent_keys() {
+        let agent = [agent_key("SHA256:work"), agent_key("SHA256:private")];
+        let files = [identity(Some("SHA256:work"), true, true)];
+        assert!(!agent_keys_may_win(false, &agent, &files));
+    }
+
+    #[test]
+    fn other_agent_key_wins_over_file_outside_agent() {
+        let agent = [agent_key("SHA256:private")];
+        let files = [identity(Some("SHA256:work"), true, false)];
+        assert!(agent_keys_may_win(false, &agent, &files));
+    }
+
+    #[test]
+    fn other_agent_key_wins_over_second_file_outside_agent() {
+        let agent = [agent_key("SHA256:work"), agent_key("SHA256:private")];
+        let files = [
+            identity(Some("SHA256:work"), true, true),
+            identity(Some("SHA256:backup"), true, false),
+        ];
+        assert!(agent_keys_may_win(false, &agent, &files));
+    }
+
+    #[test]
+    fn agent_with_only_configured_keys_cannot_win() {
+        let agent = [agent_key("SHA256:work")];
+        let files = [
+            identity(Some("SHA256:work"), true, true),
+            identity(Some("SHA256:backup"), true, false),
+        ];
+        assert!(!agent_keys_may_win(false, &agent, &files));
+    }
+
+    #[test]
+    fn identities_only_or_empty_agent_never_warns() {
+        let agent = [agent_key("SHA256:private")];
+        let files = [identity(Some("SHA256:work"), true, false)];
+        assert!(!agent_keys_may_win(true, &agent, &files));
+        assert!(!agent_keys_may_win(false, &[], &files));
+    }
+
+    #[test]
+    fn missing_configured_file_warns_but_missing_default_does_not() {
+        let agent = [agent_key("SHA256:private")];
+        let configured = identity(None, false, false);
+        let default = IdentityFile {
+            is_default: true,
+            ..configured.clone()
+        };
+        assert!(agent_keys_may_win(false, &agent, &[configured]));
+        assert!(!agent_keys_may_win(false, &agent, &[default]));
     }
 
     #[test]
