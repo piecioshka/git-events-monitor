@@ -1,17 +1,38 @@
 #!/usr/bin/env bash
-# Build the release bundle and install it into /Applications.
+# Build the last commit (HEAD) as a release bundle and install it into /Applications.
+# The build runs in a temporary git worktree, so uncommitted changes in the working copy
+# never end up in the installed app and never break the build.
 set -euo pipefail
 
 APP_NAME="Git Events Monitor.app"
 BINARY_NAME="git-events-monitor"
-SOURCE="src-tauri/target/release/bundle/macos/${APP_NAME}"
 TARGET_DIR="/Applications"
 TARGET="${TARGET_DIR}/${APP_NAME}"
 
-cd "$(dirname "$0")/.."
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WORKTREE="${ROOT}/tmp/install-worktree"
+# Shared with the regular build so Cargo reuses compiled dependencies.
+export CARGO_TARGET_DIR="${ROOT}/src-tauri/target"
+SOURCE="${CARGO_TARGET_DIR}/release/bundle/macos/${APP_NAME}"
+
+cleanup() {
+  git -C "$ROOT" worktree remove --force "$WORKTREE" > /dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+if [ ! -d "${ROOT}/node_modules" ]; then
+  echo "Run npm install first" >&2
+  exit 1
+fi
+
+cleanup
+git -C "$ROOT" worktree prune
+git -C "$ROOT" worktree add --detach "$WORKTREE" HEAD > /dev/null
+ln -s "${ROOT}/node_modules" "${WORKTREE}/node_modules"
+echo "Building $(git -C "$ROOT" log -1 --format='%h %s')"
 
 # CI=true skips the Finder AppleScript step of the dmg bundler, which hangs without a GUI session.
-CI=true npm run build
+(cd "$WORKTREE" && CI=true npx tauri build)
 
 if [ ! -d "$SOURCE" ]; then
   echo "Bundle not found: $SOURCE" >&2
