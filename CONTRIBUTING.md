@@ -40,7 +40,8 @@ Frontend (`src/`, vanilla TypeScript):
 - `main.ts` - app state, routing (`#/` repositories, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
 - `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
 - `views/list.ts`, `views/ssh.ts`, `views/settings.ts` - the views; `list-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic; `tabs.ts` is the tab bar above the repositories and SSH keys views.
-- `i18n.ts`, `format.ts`, `theme.ts`, `shortcuts.ts`, `topbar.ts`, `dom.ts`, `icons.ts` - helpers.
+- `topbar.ts` - the top bar: title, check now and settings. Language and theme are switched only in Settings.
+- `i18n.ts`, `format.ts`, `theme.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
 
 ## How checking works
 

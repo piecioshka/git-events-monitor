@@ -29,7 +29,3 @@ export function onSystemThemeChange(handler: () => void): void {
     }
   });
 }
-
-export function oppositeTheme(theme: Theme): Theme {
-  return theme === "dark" ? "light" : "dark";
-}

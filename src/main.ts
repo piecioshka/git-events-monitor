@@ -2,12 +2,7 @@ import "./styles.css";
 import { loadBackend, type Backend, type Settings, type Snapshot } from "./api";
 import { setLanguage } from "./i18n";
 import { installShortcuts } from "./shortcuts";
-import {
-  applyTheme,
-  currentTheme,
-  onSystemThemeChange,
-  oppositeTheme,
-} from "./theme";
+import { applyTheme, currentTheme, onSystemThemeChange } from "./theme";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
 import { createTopbar, type Topbar } from "./topbar";
 import { createTabs } from "./tabs";
@@ -160,21 +155,9 @@ function render(app: App): void {
     return;
   }
   app.topbar = createTopbar(
-    app.settings.language,
-    currentTheme(),
     route === "ssh" ? app.ssh.loading : app.snapshot.checking,
     {
       checkNow: () => refresh(app),
-      toggleLanguage: () =>
-        void save(app, (current) => ({
-          ...current,
-          language: current.language === "en" ? "pl" : "en",
-        })),
-      toggleTheme: () =>
-        void save(app, (current) => ({
-          ...current,
-          theme: oppositeTheme(currentTheme()),
-        })),
       openSettings: () =>
         navigate(app, route === "settings" ? app.lastTab : "settings"),
     },

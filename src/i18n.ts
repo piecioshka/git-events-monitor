@@ -3,8 +3,6 @@ import type { Language } from "./api";
 const en = {
   appName: "Git Events Monitor",
   checkNow: "Check now",
-  switchLanguage: "Switch language",
-  switchTheme: "Switch theme",
   openSettings: "Settings",
   lastCheck: "Last check: {date}",
   lastCheckNever: "Not checked yet",
@@ -89,8 +87,6 @@ export type MessageKey = keyof typeof en;
 const pl: Record<MessageKey, string> = {
   appName: "Git Events Monitor",
   checkNow: "Sprawdź teraz",
-  switchLanguage: "Zmień język",
-  switchTheme: "Przełącz motyw",
   openSettings: "Ustawienia",
   lastCheck: "Ostatnie sprawdzenie: {date}",
   lastCheckNever: "Jeszcze nie sprawdzono",

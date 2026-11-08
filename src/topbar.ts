@@ -1,12 +1,9 @@
-import type { Language, Theme } from "./api";
 import { el, iconButton } from "./dom";
 import { t } from "./i18n";
 import { icon } from "./icons";
 
 export interface TopbarHandlers {
   checkNow(): void;
-  toggleLanguage(): void;
-  toggleTheme(): void;
   openSettings(): void;
 }
 
@@ -15,11 +12,8 @@ export interface Topbar {
   setChecking(checking: boolean): void;
 }
 
-const flags: Record<Language, string> = { en: "🇬🇧", pl: "🇵🇱" };
-
+/** Title, check now and settings; language and theme live in Settings. */
 export function createTopbar(
-  lang: Language,
-  theme: Theme,
   checking: boolean,
   handlers: TopbarHandlers,
 ): Topbar {
@@ -30,20 +24,6 @@ export function createTopbar(
   const check = iconButton("check-button", t("checkNow"), icon("refresh"));
   check.addEventListener("click", handlers.checkNow);
 
-  const language = el("button", "icon-button language-button", flags[lang]);
-  language.type = "button";
-  language.setAttribute("aria-label", t("switchLanguage"));
-  language.title = t("switchLanguage");
-  language.addEventListener("click", handlers.toggleLanguage);
-
-  // The icon shows the theme the button switches to.
-  const themeButton = iconButton(
-    "theme-button",
-    t("switchTheme"),
-    icon(theme === "dark" ? "sun" : "moon"),
-  );
-  themeButton.addEventListener("click", handlers.toggleTheme);
-
   const settings = iconButton(
     "settings-button",
     t("openSettings"),
@@ -51,7 +31,7 @@ export function createTopbar(
   );
   settings.addEventListener("click", handlers.openSettings);
 
-  actions.append(check, language, themeButton, settings);
+  actions.append(check, settings);
   header.append(title, actions);
 
   const setChecking = (value: boolean): void => {

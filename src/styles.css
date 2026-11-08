@@ -194,11 +194,6 @@ button {
   gap: 2px;
 }
 
-.language-button {
-  font-size: 15px;
-  line-height: 1;
-}
-
 .is-spinning .icon {
   animation: spin 0.9s linear infinite;
 }
