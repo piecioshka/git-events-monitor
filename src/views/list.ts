@@ -2,21 +2,23 @@ import type { RepoStatus, Settings, Snapshot } from "../api";
 import {
   el,
   emptyState,
+  externalLink,
   iconButton,
   selectControl,
   spinner,
   toggleMember,
 } from "../dom";
 import {
-  describeEvent,
   errorLabel,
   formatAheadBehind,
   formatLocalChanges,
   lastCheckText,
   formatDateTime,
 } from "../format";
+import { commitUrl } from "../events-model";
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
+import { eventText } from "./event-text";
 import {
   canPull,
   hasProblem,
@@ -102,7 +104,13 @@ function remoteLine(repo: RepoStatus): HTMLElement {
   text.append(
     el("span", "repo-branch", commit.branch),
     ` · ${commit.author} · `,
-    el("span", "repo-subject", commit.subject),
+    repo.webUrl === null
+      ? el("span", "repo-subject", commit.subject)
+      : externalLink(
+          "repo-subject",
+          commit.subject,
+          commitUrl(repo.webUrl, commit.sha),
+        ),
   );
   text.title = `${commit.branch} · ${commit.author} · ${commit.subject}`;
   line.append(text, el("span", "repo-date", formatDateTime(commit.timestamp)));
@@ -170,10 +178,9 @@ function details(repo: RepoStatus): HTMLElement {
   const events = el("ul", "event-list");
   for (const event of repo.events.slice(0, MAX_DETAIL_EVENTS)) {
     const item = el("li", `event-item event-${event.kind}`);
-    item.append(
-      el("span", "event-date", formatDateTime(event.at)),
-      el("span", "event-text", describeEvent(event)),
-    );
+    const text = el("span", "event-text");
+    text.append(eventText(repo, event));
+    item.append(el("span", "event-date", formatDateTime(event.at)), text);
     events.append(item);
   }
   box.append(events);
@@ -217,7 +224,8 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   head.append(toggle);
   row.append(head, remoteLine(repo), localLine(repo));
   row.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest(".repo-pull")) {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".repo-pull, .external-link")) {
       return;
     }
     toggleMember(expanded, repo.path);

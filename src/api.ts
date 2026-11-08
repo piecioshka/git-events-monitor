@@ -30,6 +30,10 @@ export interface RepoEvent {
   refName: string;
   count: number | null;
   at: number;
+  /** Commit the ref moved to, for events about commits. */
+  sha: string | null;
+  /** Commit the ref moved from, for events about commits. */
+  baseSha: string | null;
 }
 
 export type AccessErrorKind = "vpn" | "sshKey" | "other";
@@ -68,6 +72,8 @@ export interface RepoStatus {
   localHead: LocalHead | null;
   /** Known only for GitHub; false when unknown. */
   isPrivate: boolean;
+  /** Web page of the repository, known only for GitHub. */
+  webUrl: string | null;
   untrackedFiles: number;
   unpushedCommits: number;
   lastFetchAt: number | null;
@@ -133,6 +139,7 @@ export interface Backend {
   saveSettings(settings: Settings): Promise<Settings>;
   getSnapshot(): Promise<Snapshot>;
   checkNow(): Promise<void>;
+  openGithubPage(url: string): Promise<void>;
   /** Fast-forward only; rejects with what git printed. */
   pullRepo(path: string): Promise<void>;
   getSshReport(): Promise<SshReport>;
@@ -158,6 +165,7 @@ const tauriBackend: Backend = {
   saveSettings: (settings) => invoke<Settings>("save_settings", { settings }),
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   checkNow: () => invoke<void>("check_now"),
+  openGithubPage: (url) => invoke<void>("open_github_page", { url }),
   pullRepo: (path) => invoke<void>("pull_repo", { path }),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),

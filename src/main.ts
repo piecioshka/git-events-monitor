@@ -267,6 +267,15 @@ async function start(root: HTMLElement): Promise<void> {
       navigate(ready, "settings");
     }
   });
+  // Links open in the browser: the app window must never navigate away.
+  root.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const link = target?.closest<HTMLAnchorElement>("a.external-link");
+    if (link) {
+      event.preventDefault();
+      void backend.openGithubPage(link.href);
+    }
+  });
   installShortcuts({
     focusFilter: () => {
       navigate(ready, "list");

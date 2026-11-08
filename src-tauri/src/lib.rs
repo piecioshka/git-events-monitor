@@ -341,6 +341,21 @@ fn repo_status(ctx: &AppCtx, path: &str) -> Option<RepoStatus> {
         .cloned()
 }
 
+/// Opens a GitHub page in the default browser. Other addresses are refused.
+#[tauri::command]
+fn open_github_page(url: String) -> Result<(), String> {
+    let is_github_page =
+        url.starts_with("https://github.com/") && !url.chars().any(char::is_whitespace);
+    if !is_github_page {
+        return Err("not a GitHub page".into());
+    }
+    std::process::Command::new("/usr/bin/open")
+        .arg(url)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// Fast-forwards one repository from the snapshot, then publishes its new state.
 #[tauri::command]
 async fn pull_repo(app: AppHandle, path: String) -> Result<(), String> {
@@ -480,6 +495,7 @@ pub fn run() {
             get_ssh_report,
             get_app_info,
             pull_repo,
+            open_github_page,
             uninstall_app,
             check_now,
             hide_window,

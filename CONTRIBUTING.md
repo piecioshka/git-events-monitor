@@ -54,6 +54,10 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 - groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
 - retries a fetch once, after 2 s, when it failed with the `vpn` kind.
 
+## Commit links
+
+`visibility::github_web_url` gives the web page of a github.com remote, and `events-model.ts` builds commit and compare addresses from it. Links open through `open_github_page`, which refuses anything outside `https://github.com/`. Other hosts get no links, and events saved before links existed have no commit to point to.
+
 ## Private label
 
 `visibility.rs` runs an anonymous `git ls-remote` on the public HTTPS address of github.com remotes, once a day per repository and only after a successful fetch. A public repository answers, a private one asks to log in. It needs no token and ignores the user's git config, so a credential helper or `url.insteadOf` cannot change the answer. Other hosts get no label.

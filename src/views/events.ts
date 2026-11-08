@@ -7,9 +7,10 @@ import {
   hideKinds,
   type FeedItem,
 } from "../events-model";
-import { describeEvent, formatDateTime } from "../format";
+import { formatDateTime } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
+import { eventText } from "./event-text";
 import { viewHeader } from "./header";
 import { loadHiddenKinds, saveHiddenKinds } from "../list-prefs";
 
@@ -36,7 +37,9 @@ function feedItem({ repo, event }: FeedItem): HTMLElement {
     name,
     el("span", "event-date", formatDateTime(event.at).slice(11)),
   );
-  item.append(head, el("div", "event-text", describeEvent(event)));
+  const text = el("div", "event-text");
+  text.append(eventText(repo, event));
+  item.append(head, text);
   return item;
 }
 

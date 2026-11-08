@@ -444,6 +444,16 @@ button {
   text-overflow: ellipsis;
 }
 
+.external-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.external-link:hover {
+  text-decoration: underline;
+}
+
 .repo-badge {
   flex: none;
   align-self: center;

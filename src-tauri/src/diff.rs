@@ -74,6 +74,24 @@ fn event(kind: EventKind, full: &str, count: Option<u32>, at: i64) -> RepoEvent 
         ref_name: short_name(full).to_string(),
         count,
         at,
+        sha: None,
+        base_sha: None,
+    }
+}
+
+/// An event about commits, which can link to them.
+fn commit_event(
+    kind: EventKind,
+    full: &str,
+    count: Option<u32>,
+    at: i64,
+    old: &str,
+    new: &str,
+) -> RepoEvent {
+    RepoEvent {
+        sha: Some(new.to_string()),
+        base_sha: Some(old.to_string()),
+        ..event(kind, full, count, at)
     }
 }
 
@@ -103,14 +121,12 @@ pub async fn to_events(repo: &Path, changes: &[RefChange], now: i64) -> Vec<Repo
                     events.push(event(EventKind::MovedTag, name, None, now));
                     continue;
                 }
-                match is_ancestor(repo, old, new).await {
-                    Some(false) => events.push(event(EventKind::ForcePush, name, None, now)),
-                    Some(true) => {
-                        let count = count_commits(repo, old, new).await;
-                        events.push(event(EventKind::NewCommits, name, count, now));
-                    }
-                    None => events.push(event(EventKind::NewCommits, name, None, now)),
-                }
+                let (kind, count) = match is_ancestor(repo, old, new).await {
+                    Some(false) => (EventKind::ForcePush, None),
+                    Some(true) => (EventKind::NewCommits, count_commits(repo, old, new).await),
+                    None => (EventKind::NewCommits, None),
+                };
+                events.push(commit_event(kind, name, count, now, old, new));
             }
         }
     }
@@ -163,6 +179,8 @@ mod tests {
             ref_name: name.to_string(),
             count,
             at: 0,
+            sha: None,
+            base_sha: None,
         }
     }
 
@@ -296,12 +314,16 @@ mod tests {
         fetch(&f.clone, t).await.unwrap();
         let s1 = current_refs(&f.clone, t).await.unwrap();
         let events = to_events(&f.clone, &diff_refs(&s0, &s1), 100).await;
-        assert!(events.contains(&RepoEvent {
-            kind: EventKind::NewCommits,
-            ref_name: "origin/main".into(),
-            count: Some(1),
-            at: 100
-        }));
+        let commits = events
+            .iter()
+            .find(|e| e.kind == EventKind::NewCommits)
+            .unwrap();
+        assert_eq!(commits.ref_name, "origin/main");
+        assert_eq!(commits.count, Some(1));
+        assert_eq!(commits.at, 100);
+        let new_sha = git(&other, &["rev-parse", "main"]);
+        assert_eq!(commits.sha.as_deref(), Some(new_sha.trim()));
+        assert!(commits.base_sha.is_some());
         assert!(events
             .iter()
             .any(|e| e.kind == EventKind::NewTag && e.ref_name == "v1"));

@@ -38,8 +38,8 @@ fn is_name_part(part: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-/// Public HTTPS address of a github.com remote, `None` for any other remote.
-pub fn github_https_url(remote: &str) -> Option<String> {
+/// Web page of a github.com remote, `None` for any other remote.
+pub fn github_web_url(remote: &str) -> Option<String> {
     let (host, path) = split_remote(remote)?;
     if !is_github_host(host) {
         return None;
@@ -48,7 +48,11 @@ pub fn github_https_url(remote: &str) -> Option<String> {
     let path = path.strip_suffix(".git").unwrap_or(path);
     let (owner, repo) = path.split_once('/')?;
     (is_name_part(owner) && is_name_part(repo))
-        .then(|| format!("https://github.com/{owner}/{repo}.git"))
+        .then(|| format!("https://github.com/{owner}/{repo}"))
+}
+
+fn github_https_url(remote: &str) -> Option<String> {
+    github_web_url(remote).map(|url| format!("{url}.git"))
 }
 
 /// `Some(true)` private, `Some(false)` public, `None` when the check says nothing.
@@ -190,6 +194,7 @@ mod tests {
                     error: None,
                     events: Vec::new(),
                     is_private: false,
+                    web_url: None,
                 }
             })
             .collect();

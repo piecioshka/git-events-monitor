@@ -21,6 +21,7 @@ function repo(
     latestRemote: null,
     localHead: null,
     isPrivate: false,
+    webUrl: null,
     untrackedFiles: 0,
     unpushedCommits: 0,
     lastFetchAt: null,

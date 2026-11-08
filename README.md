@@ -27,6 +27,7 @@ In the background it only fetches, so your working trees and local branches stay
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
 - 🪶 Lightweight _(about 13 MB, built with Tauri and Rust, no Electron)_
 - 📜 One feed of every event from all your repositories _(grouped into collapsible days, color-coded, filterable by event type)_
+- 🔗 Every commit links to its page on GitHub _(from the repository list and the event feed)_
 - 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter, a problems-only view and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_

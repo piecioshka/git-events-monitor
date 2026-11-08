@@ -21,7 +21,15 @@ function event(
   hoursAgo: number,
   count: number | null = null,
 ): RepoEvent {
-  return { kind, refName, count, at: now - hoursAgo * HOUR };
+  const sha = kind === "newCommits" || kind === "forcePush" ? "a1b2c3d" : null;
+  return {
+    kind,
+    refName,
+    count,
+    at: now - hoursAgo * HOUR,
+    sha,
+    baseSha: sha === null ? null : "0f9e8d7",
+  };
 }
 
 function repo(
@@ -42,6 +50,7 @@ function repo(
       behind: 0,
     },
     isPrivate: false,
+    webUrl: "https://github.com/acme/example",
     untrackedFiles: 0,
     unpushedCommits: 0,
     lastFetchAt: now - 300,
@@ -380,6 +389,9 @@ export function createMockBackend(mode: string | null): Backend {
       });
     },
     uninstallApp: () => Promise.resolve(),
+    openGithubPage: async (url) => {
+      window.open(url, "_blank");
+    },
     getAppInfo: () =>
       Promise.resolve({
         version: "0.1.0",

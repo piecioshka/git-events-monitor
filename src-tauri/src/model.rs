@@ -71,6 +71,12 @@ pub struct RepoEvent {
     pub count: Option<u32>,
     /// Unix seconds.
     pub at: i64,
+    /// Commit the ref moved to, for events about commits.
+    #[serde(default)]
+    pub sha: Option<String>,
+    /// Commit the ref moved from, for events about commits.
+    #[serde(default)]
+    pub base_sha: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -133,6 +139,8 @@ pub struct RepoStatus {
     pub events: Vec<RepoEvent>,
     /// Known only for GitHub; false when unknown.
     pub is_private: bool,
+    /// Web page of the repository, known only for GitHub.
+    pub web_url: Option<String>,
 }
 
 /// What the Settings view shows about the running build.

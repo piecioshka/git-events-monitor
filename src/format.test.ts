@@ -23,7 +23,14 @@ function head(overrides: Partial<LocalHead>): LocalHead {
 }
 
 function commits(count: number | null): RepoEvent {
-  return { kind: "newCommits", refName: "origin/main", count, at: 0 };
+  return {
+    kind: "newCommits",
+    refName: "origin/main",
+    count,
+    at: 0,
+    sha: null,
+    baseSha: null,
+  };
 }
 
 describe("formatDateTime", () => {
@@ -66,16 +73,32 @@ describe("describeEvent", () => {
         refName: "origin/dev",
         count: null,
         at: 0,
+        sha: null,
+        baseSha: null,
       }),
     ).toBe("force push on origin/dev");
     expect(
-      describeEvent({ kind: "movedTag", refName: "v1.2", count: null, at: 0 }),
+      describeEvent({
+        kind: "movedTag",
+        refName: "v1.2",
+        count: null,
+        at: 0,
+        sha: null,
+        baseSha: null,
+      }),
     ).toBe("moved tag v1.2");
   });
 
   it("describes every kind", () => {
     const ev = (kind: RepoEvent["kind"]): string =>
-      describeEvent({ kind, refName: "x", count: null, at: 0 });
+      describeEvent({
+        kind,
+        refName: "x",
+        count: null,
+        at: 0,
+        sha: null,
+        baseSha: null,
+      });
     expect(ev("forcePush")).toBe("force push on x");
     expect(ev("newBranch")).toBe("new branch x");
     expect(ev("deletedBranch")).toBe("deleted branch x");

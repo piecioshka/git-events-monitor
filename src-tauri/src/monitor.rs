@@ -306,6 +306,7 @@ impl Monitor {
             .repos
             .get(&key)
             .map_or((None, Vec::new()), |r| (r.last_fetch_at, r.events.clone()));
+        let web_url = remote_url.as_deref().and_then(visibility::github_web_url);
         RepoStatus {
             path: key,
             name: found.name.clone(),
@@ -321,6 +322,7 @@ impl Monitor {
             error,
             events,
             is_private: false,
+            web_url,
         }
     }
 }

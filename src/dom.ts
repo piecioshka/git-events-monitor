@@ -26,6 +26,17 @@ export function iconButton(
   return button;
 }
 
+/** Opened in the default browser by the listener in `main.ts`. */
+export function externalLink(
+  className: string,
+  text: string,
+  url: string,
+): HTMLAnchorElement {
+  const link = el("a", `external-link ${className}`, text);
+  link.href = url;
+  return link;
+}
+
 export function spinner(): HTMLElement {
   const node = el("span", "spinner");
   node.setAttribute("aria-hidden", "true");

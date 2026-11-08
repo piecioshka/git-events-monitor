@@ -2,13 +2,21 @@ import { describe, expect, it } from "vitest";
 import type { EventKind, RepoEvent, RepoStatus } from "./api";
 import {
   aggregateEvents,
+  eventUrl,
   groupByDay,
   hideKinds,
   parseHiddenKinds,
 } from "./events-model";
 
 function event(at: number, refName = "origin/main"): RepoEvent {
-  return { kind: "newCommits", refName, count: 1, at };
+  return {
+    kind: "newCommits",
+    refName,
+    count: 1,
+    at,
+    sha: null,
+    baseSha: null,
+  };
 }
 
 function repo(name: string, events: RepoEvent[]): RepoStatus {
@@ -22,6 +30,7 @@ function repo(name: string, events: RepoEvent[]): RepoStatus {
     latestRemote: null,
     localHead: null,
     isPrivate: false,
+    webUrl: null,
     untrackedFiles: 0,
     unpushedCommits: 0,
     lastFetchAt: null,
@@ -103,5 +112,43 @@ describe("parseHiddenKinds", () => {
     expect(parseHiddenKinds(null).size).toBe(0);
     expect(parseHiddenKinds("not json").size).toBe(0);
     expect(parseHiddenKinds('{"a":1}').size).toBe(0);
+  });
+});
+
+describe("eventUrl", () => {
+  const github = { webUrl: "https://github.com/a/b" };
+  const commits = (count: number | null): RepoEvent => ({
+    kind: "newCommits",
+    refName: "origin/main",
+    count,
+    at: 0,
+    sha: "new",
+    baseSha: "old",
+  });
+
+  it("opens the commit when there is one", () => {
+    expect(eventUrl(github, commits(1))).toBe(
+      "https://github.com/a/b/commit/new",
+    );
+  });
+
+  it("opens the comparison when there are several", () => {
+    expect(eventUrl(github, commits(3))).toBe(
+      "https://github.com/a/b/compare/old...new",
+    );
+  });
+
+  it("opens the new head when the count is unknown or history was rewritten", () => {
+    expect(eventUrl(github, commits(null))).toBe(
+      "https://github.com/a/b/commit/new",
+    );
+    expect(eventUrl(github, { ...commits(3), kind: "forcePush" })).toBe(
+      "https://github.com/a/b/commit/new",
+    );
+  });
+
+  it("has no link without a known host or commit", () => {
+    expect(eventUrl({ webUrl: null }, commits(1))).toBeNull();
+    expect(eventUrl(github, { ...commits(1), sha: null })).toBeNull();
   });
 });
