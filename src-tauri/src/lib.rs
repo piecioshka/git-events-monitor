@@ -2,6 +2,7 @@ pub mod diff;
 pub mod discovery;
 pub mod errors;
 pub mod git;
+pub mod links;
 pub mod model;
 pub mod monitor;
 pub mod ssh;
@@ -19,11 +20,12 @@ use std::time::{Duration, Instant};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_notification::{ActionPerformed, NotificationExt};
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(45);
 const STARTUP_DELAY: Duration = Duration::from_secs(2);
 const SNAPSHOT_EVENT: &str = "snapshot-updated";
+const NOTIFICATION_URL_KEY: &str = "url";
 /// Passed by the LaunchAgent, so a login start can stay silent.
 const AUTOSTART_ARG: &str = "--autostart";
 
@@ -138,14 +140,12 @@ struct TauriNotifier {
 }
 
 impl Notifier for TauriNotifier {
-    fn notify(&self, title: &str, body: &str) {
-        let _ = self
-            .app
-            .notification()
-            .builder()
-            .title(title)
-            .body(body)
-            .show();
+    fn notify(&self, title: &str, body: &str, url: Option<&str>) {
+        let mut notification = self.app.notification().builder().title(title).body(body);
+        if let Some(url) = url {
+            notification = notification.extra(NOTIFICATION_URL_KEY, url);
+        }
+        let _ = notification.show();
     }
 }
 
@@ -350,6 +350,18 @@ fn repo_status(ctx: &AppCtx, path: &str) -> Option<RepoStatus> {
         .cloned()
 }
 
+/// A click on a notification opens the page it carries.
+fn open_page_of_clicked_notification(performed: &ActionPerformed) {
+    if performed.action_id() != "tap" {
+        return;
+    }
+    let extra = performed.notification().map(|n| n.extra());
+    let url = extra.and_then(|extra| extra.get(NOTIFICATION_URL_KEY)?.as_str());
+    if let Some(url) = url {
+        let _ = open_github_page(url.to_string());
+    }
+}
+
 /// Opens a GitHub page in the default browser. Other addresses are refused.
 #[tauri::command]
 fn open_github_page(url: String) -> Result<(), String> {
@@ -453,6 +465,9 @@ fn on_window_event(app: &AppHandle, event: &WindowEvent) {
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
+    handle
+        .notification()
+        .on_action(open_page_of_clicked_notification)?;
     let dir = app.path().app_config_dir()?;
     std::fs::create_dir_all(&dir)?;
     let settings = store::load_settings(&dir);

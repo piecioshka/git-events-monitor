@@ -30,10 +30,8 @@ export interface RepoEvent {
   refName: string;
   count: number | null;
   at: number;
-  /** Commit the ref moved to, for events about commits. */
-  sha: string | null;
-  /** Commit the ref moved from, for events about commits. */
-  baseSha: string | null;
+  /** Page of this event; only on GitHub, and not for deleted refs. */
+  url: string | null;
 }
 
 export type AccessErrorKind = "vpn" | "sshKey" | "other";

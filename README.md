@@ -17,7 +17,7 @@ In the background it only fetches, so your working trees and local branches stay
 
 ## Features ✨
 
-- 🔔 Native macOS notification when a remote moves _(new commits, force push, new or deleted branch, new, moved or deleted tag; one notification per repository)_
+- 🔔 Native macOS notification when a remote moves _(new commits, force push, new or deleted branch, new, moved or deleted tag; one notification per repository; on GitHub a click opens the commit, tag or branch)_
 - 📂 Finds every repository in the folders you pick, however deep _(skips `node_modules` and `tmp`, add as many workspaces as you like and put them in your order)_
 - 🛡️ Background checks only fetch _(your files and local branches change only when you press Pull, and local tags never do)_
 - ⬇️ One-click pull per repository _(fast-forward only, shown when the repository is behind)_

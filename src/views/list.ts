@@ -177,7 +177,7 @@ function details(repo: RepoStatus): HTMLElement {
   for (const event of repo.events.slice(0, MAX_DETAIL_EVENTS)) {
     const item = el("li", `event-item event-${event.kind}`);
     const text = el("span", "event-text");
-    text.append(eventText(repo, event));
+    text.append(eventText(event));
     item.append(el("span", "event-date", formatDateTime(event.at)), text);
     events.append(item);
   }

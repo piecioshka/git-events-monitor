@@ -50,24 +50,6 @@ export function commitUrl(webUrl: string, sha: string): string {
   return `${webUrl}/commit/${sha}`;
 }
 
-/** One commit opens its page, several open the comparison of the whole range. */
-export function eventUrl(
-  repo: Pick<RepoStatus, "webUrl">,
-  event: RepoEvent,
-): string | null {
-  if (repo.webUrl === null || event.sha === null) {
-    return null;
-  }
-  const isRange =
-    event.kind === "newCommits" &&
-    event.count !== null &&
-    event.count > 1 &&
-    event.baseSha !== null;
-  return isRange
-    ? `${repo.webUrl}/compare/${event.baseSha}...${event.sha}`
-    : commitUrl(repo.webUrl, event.sha);
-}
-
 export function hideKinds(
   items: readonly FeedItem[],
   hidden: ReadonlySet<EventKind>,

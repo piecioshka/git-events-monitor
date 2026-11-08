@@ -21,15 +21,10 @@ function event(
   hoursAgo: number,
   count: number | null = null,
 ): RepoEvent {
-  const sha = kind === "newCommits" || kind === "forcePush" ? "a1b2c3d" : null;
-  return {
-    kind,
-    refName,
-    count,
-    at: now - hoursAgo * HOUR,
-    sha,
-    baseSha: sha === null ? null : "0f9e8d7",
-  };
+  const url = kind.startsWith("deleted")
+    ? null
+    : "https://github.com/acme/example/commit/a1b2c3d";
+  return { kind, refName, count, at: now - hoursAgo * HOUR, url };
 }
 
 function repo(

@@ -55,9 +55,9 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 - groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
 - retries a fetch once, after 2 s, when it failed with the `vpn` kind.
 
-## Commit links
+## Links
 
-`visibility::github_web_url` gives the web page of a github.com remote, and `events-model.ts` builds commit and compare addresses from it. Links open through `open_github_page`, which refuses anything outside `https://github.com/`. Other hosts get no links, and events saved before links existed have no commit to point to.
+`visibility::github_web_url` gives the web page of a github.com remote and `links.rs` builds the page of each event when it is created, stored in `RepoEvent::url`. A notification carries the page of its most important event (`links::notification_url`). Links and clicked notifications open through `open_github_page`, which refuses anything outside `https://github.com/`. Other hosts get no links.
 
 ## Private label
 

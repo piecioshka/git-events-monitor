@@ -38,7 +38,7 @@ function feedItem({ repo, event }: FeedItem): HTMLElement {
     el("span", "event-date", formatDateTime(event.at).slice(11)),
   );
   const text = el("div", "event-text");
-  text.append(eventText(repo, event));
+  text.append(eventText(event));
   item.append(head, text);
   return item;
 }

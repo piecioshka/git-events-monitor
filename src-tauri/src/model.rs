@@ -71,12 +71,15 @@ pub struct RepoEvent {
     pub count: Option<u32>,
     /// Unix seconds.
     pub at: i64,
-    /// Commit the ref moved to, for events about commits.
-    #[serde(default)]
+    /// Commit the ref moved to; only needed to build `url`.
+    #[serde(skip)]
     pub sha: Option<String>,
-    /// Commit the ref moved from, for events about commits.
-    #[serde(default)]
+    /// Commit the ref moved from; only needed to build `url`.
+    #[serde(skip)]
     pub base_sha: Option<String>,
+    /// Page of this event; only on GitHub, and not for deleted refs.
+    #[serde(default)]
+    pub url: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

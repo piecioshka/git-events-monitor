@@ -28,8 +28,7 @@ function commits(count: number | null): RepoEvent {
     refName: "origin/main",
     count,
     at: 0,
-    sha: null,
-    baseSha: null,
+    url: null,
   };
 }
 
@@ -73,8 +72,7 @@ describe("describeEvent", () => {
         refName: "origin/dev",
         count: null,
         at: 0,
-        sha: null,
-        baseSha: null,
+        url: null,
       }),
     ).toBe("force push on origin/dev");
     expect(
@@ -83,8 +81,7 @@ describe("describeEvent", () => {
         refName: "v1.2",
         count: null,
         at: 0,
-        sha: null,
-        baseSha: null,
+        url: null,
       }),
     ).toBe("moved tag v1.2");
   });
@@ -96,8 +93,7 @@ describe("describeEvent", () => {
         refName: "x",
         count: null,
         at: 0,
-        sha: null,
-        baseSha: null,
+        url: null,
       });
     expect(ev("forcePush")).toBe("force push on x");
     expect(ev("newBranch")).toBe("new branch x");

@@ -1,6 +1,7 @@
 use crate::diff::{diff_refs, summarize, to_events};
 use crate::discovery::{discover, FoundRepo};
 use crate::git;
+use crate::links::{event_url, notification_url};
 use crate::model::{
     AccessError, AccessErrorKind, CommitInfo, LocalHead, PersistedState, RefMap, RepoStatus,
     Settings, Snapshot,
@@ -17,7 +18,8 @@ const MAX_CONCURRENT: usize = 4;
 const MAX_EVENTS: usize = 50;
 
 pub trait Notifier: Send + Sync {
-    fn notify(&self, title: &str, body: &str);
+    /// `url` is the page a click on the notification opens.
+    fn notify(&self, title: &str, body: &str, url: Option<&str>);
 }
 
 #[derive(Debug, Default, Clone)]
@@ -279,6 +281,7 @@ impl Monitor {
             local,
         } = outcome;
         let key = path_key(&found);
+        let web_url = remote_url.as_deref().and_then(visibility::github_web_url);
         let mut error = None;
         match refs {
             Ok(Some(current)) => {
@@ -286,11 +289,19 @@ impl Monitor {
                 let entry = state.repos.entry(key.clone()).or_default();
                 if seen_before {
                     let changes = diff_refs(&entry.refs, &current);
-                    let new_events = to_events(&found.path, &changes, now).await;
+                    let mut new_events = to_events(&found.path, &changes, now).await;
+                    if let Some(web_url) = &web_url {
+                        for event in &mut new_events {
+                            event.url = event_url(web_url, event);
+                        }
+                    }
                     if !new_events.is_empty() {
                         if settings.notifications_enabled {
                             let (title, body) = summarize(&found.name, &new_events);
-                            notifier.notify(&title, &body);
+                            let url = web_url
+                                .as_deref()
+                                .map(|web_url| notification_url(web_url, &new_events));
+                            notifier.notify(&title, &body, url.as_deref());
                         }
                         entry.events.splice(0..0, new_events);
                         entry.events.truncate(MAX_EVENTS);
@@ -307,7 +318,6 @@ impl Monitor {
             .repos
             .get(&key)
             .map_or((None, Vec::new()), |r| (r.last_fetch_at, r.events.clone()));
-        let web_url = remote_url.as_deref().and_then(visibility::github_web_url);
         RepoStatus {
             path: key,
             name: found.name.clone(),
@@ -355,7 +365,7 @@ mod tests {
     struct Recorder(Mutex<Vec<(String, String)>>);
 
     impl Notifier for Recorder {
-        fn notify(&self, title: &str, body: &str) {
+        fn notify(&self, title: &str, body: &str, _url: Option<&str>) {
             self.0.lock().unwrap().push((title.into(), body.into()));
         }
     }

@@ -76,6 +76,7 @@ fn event(kind: EventKind, full: &str, count: Option<u32>, at: i64) -> RepoEvent 
         at,
         sha: None,
         base_sha: None,
+        url: None,
     }
 }
 
@@ -181,6 +182,7 @@ mod tests {
             at: 0,
             sha: None,
             base_sha: None,
+            url: None,
         }
     }
 

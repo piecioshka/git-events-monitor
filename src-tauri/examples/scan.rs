@@ -11,7 +11,7 @@ use std::time::Duration;
 struct NoopNotifier;
 
 impl Notifier for NoopNotifier {
-    fn notify(&self, _title: &str, _body: &str) {}
+    fn notify(&self, _title: &str, _body: &str, _url: Option<&str>) {}
 }
 
 fn kind_label(kind: AccessErrorKind) -> &'static str {
