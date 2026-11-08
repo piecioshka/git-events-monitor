@@ -19,7 +19,7 @@ impl WindowWidth {
         match self {
             WindowWidth::Narrow => 440.0,
             WindowWidth::Medium => 540.0,
-            WindowWidth::Wide => 680.0,
+            WindowWidth::Wide => 720.0,
         }
     }
 }
