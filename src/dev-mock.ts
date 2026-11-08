@@ -336,6 +336,7 @@ export function createMockBackend(mode: string | null): Backend {
     trayVisible: true,
     launchAtLogin: true,
     windowWidth: "medium",
+    colorTheme: "graphite",
     soundsEnabled: true,
     mutedSounds: [],
   };

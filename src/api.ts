@@ -4,6 +4,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 // Types mirror src-tauri/src/model.rs (serde camelCase).
 
+export type ColorTheme = "graphite" | "midnight" | "forest" | "plum" | "ember";
+
 export type WindowWidth = "narrow" | "medium" | "wide";
 
 export interface Settings {
@@ -14,6 +16,7 @@ export interface Settings {
   trayVisible: boolean;
   launchAtLogin: boolean;
   windowWidth: WindowWidth;
+  colorTheme: ColorTheme;
   soundsEnabled: boolean;
   mutedSounds: EventKind[];
 }

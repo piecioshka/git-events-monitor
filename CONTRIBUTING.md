@@ -111,5 +111,5 @@ It reads remotes with `git remote`, then runs `ssh -G`, `ssh-add -l` and `ssh-ke
 
 Settings and state live in `~/Library/Application Support/com.piecioshka.git-events-monitor`:
 
-- `settings.json` - workspaces, interval, switches, window width, sounds
+- `settings.json` - workspaces, interval, switches, window width, color theme, sounds
 - `state.json` - last known refs, events, last fetch time and private or public status per repository

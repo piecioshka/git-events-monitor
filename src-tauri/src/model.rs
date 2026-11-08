@@ -24,6 +24,17 @@ impl WindowWidth {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ColorTheme {
+    #[default]
+    Graphite,
+    Midnight,
+    Forest,
+    Plum,
+    Ember,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -34,6 +45,7 @@ pub struct Settings {
     pub tray_visible: bool,
     pub launch_at_login: bool,
     pub window_width: WindowWidth,
+    pub color_theme: ColorTheme,
     pub sounds_enabled: bool,
     pub muted_sounds: Vec<EventKind>,
 }
@@ -48,6 +60,7 @@ impl Default for Settings {
             tray_visible: true,
             launch_at_login: true,
             window_width: WindowWidth::default(),
+            color_theme: ColorTheme::default(),
             sounds_enabled: true,
             muted_sounds: Vec::new(),
         }

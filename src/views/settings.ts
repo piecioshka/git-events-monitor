@@ -1,4 +1,10 @@
-import type { AppInfo, EventKind, Settings, WindowWidth } from "../api";
+import type {
+  AppInfo,
+  ColorTheme,
+  EventKind,
+  Settings,
+  WindowWidth,
+} from "../api";
 import { EVENT_KINDS, kindLabels } from "../events-model";
 import { el, iconButton, selectControl } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
@@ -53,6 +59,24 @@ function toggleRow(
     deps.save((current) => ({ ...current, [key]: checked }));
   });
   row.append(el("span", "settings-label", t(label)), input);
+  return row;
+}
+
+function themeRow(deps: SettingsViewDeps): HTMLElement {
+  const options: ReadonlyArray<{ value: ColorTheme; label: string }> = [
+    { value: "graphite", label: t("themeGraphite") },
+    { value: "midnight", label: t("themeMidnight") },
+    { value: "forest", label: t("themeForest") },
+    { value: "plum", label: t("themePlum") },
+    { value: "ember", label: t("themeEmber") },
+  ];
+  const select = selectControl(
+    options,
+    deps.settings.colorTheme,
+    (colorTheme) => deps.save((current) => ({ ...current, colorTheme })),
+  );
+  const row = el("label", "settings-row");
+  row.append(el("span", "settings-label", t("colorTheme")), select);
   return row;
 }
 
@@ -282,6 +306,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "notificationsEnabled", "notificationsEnabled"),
       toggleRow(deps, "trayVisible", "trayVisible"),
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
+      themeRow(deps),
       widthRow(deps),
     ),
     soundsSection(deps),

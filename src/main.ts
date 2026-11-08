@@ -95,6 +95,10 @@ function refresh(app: App): void {
   void app.backend.checkNow();
 }
 
+function applyColorTheme(settings: Settings): void {
+  document.documentElement.dataset.theme = settings.colorTheme;
+}
+
 async function save(
   app: App,
   update: (current: Settings) => Settings,
@@ -105,6 +109,7 @@ async function save(
     return;
   }
   app.settings = result.value;
+  applyColorTheme(app.settings);
   app.saveError = result.error;
   render(app);
 }
@@ -240,6 +245,7 @@ async function start(root: HTMLElement): Promise<void> {
     backend.getSnapshot(),
     backend.getAppInfo(),
   ]);
+  applyColorTheme(settings);
   const ready: App = {
     backend,
     root,
