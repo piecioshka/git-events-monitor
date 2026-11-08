@@ -124,6 +124,9 @@ function localLine(repo: RepoStatus): HTMLElement {
     sync.classList.add("is-behind");
   }
   text.append(sync);
+  if (canPull(repo) || pulling.has(repo.path)) {
+    text.append(" ", pullButton(repo));
+  }
   const changes = formatLocalChanges(repo);
   if (changes.length > 0) {
     text.append(" · ", el("span", "repo-changes", changes.join(" · ")));
@@ -210,9 +213,6 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   }
   if (showPath && repo.relativePath !== repo.name) {
     head.append(el("span", "repo-path", repo.relativePath));
-  }
-  if (canPull(repo) || pulling.has(repo.path)) {
-    head.append(pullButton(repo));
   }
   head.append(toggle);
   row.append(head, remoteLine(repo), localLine(repo));
