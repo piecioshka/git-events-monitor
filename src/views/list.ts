@@ -194,29 +194,31 @@ function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   const item = el("li", `repo status-${status}`);
   item.classList.toggle("is-open", isOpen);
 
-  const row = el("button", "repo-row");
-  row.type = "button";
-  row.setAttribute("aria-expanded", String(isOpen));
+  // A div, because the Pull button cannot be nested in a button. The chevron
+  // is the real control for the keyboard; the whole row also reacts to the mouse.
+  const row = el("div", "repo-row");
+  const toggle = iconButton("repo-toggle", repo.name, icon("chevronRight"));
+  toggle.setAttribute("aria-expanded", String(isOpen));
 
   const head = el("div", "repo-head");
   head.append(el("span", "status-dot"), el("span", "repo-name", repo.name));
   if (showPath && repo.relativePath !== repo.name) {
     head.append(el("span", "repo-path", repo.relativePath));
   }
-  head.append(icon("chevronRight"));
+  if (canPull(repo) || pulling.has(repo.path)) {
+    head.append(pullButton(repo));
+  }
+  head.append(toggle);
   row.append(head, remoteLine(repo), localLine(repo));
-  row.addEventListener("click", () => {
+  row.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest(".repo-pull")) {
+      return;
+    }
     toggleMember(expanded, repo.path);
     item.replaceWith(repoItem(repo, showPath));
   });
 
-  const main = el("div", "repo-main");
-  main.append(row);
-  if (canPull(repo) || pulling.has(repo.path)) {
-    main.classList.add("has-pull");
-    main.append(pullButton(repo));
-  }
-  item.append(main);
+  item.append(row);
   const pullError = pullErrors.get(repo.path);
   if (pullError !== undefined) {
     item.append(el("p", "repo-pull-error", pullError));
