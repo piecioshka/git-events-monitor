@@ -74,6 +74,8 @@ fn event(kind: EventKind, full: &str, count: Option<u32>, at: i64) -> RepoEvent 
         ref_name: short_name(full).to_string(),
         count,
         at,
+        actor: None,
+        action: None,
     }
 }
 
@@ -153,6 +155,8 @@ fn describe(event: &RepoEvent, lang: Language) -> String {
         (EventKind::DeletedTag, Language::Pl) => format!("usunięty tag {b}"),
         (EventKind::MovedTag, Language::En) => format!("moved tag {b}"),
         (EventKind::MovedTag, Language::Pl) => format!("przesunięty tag {b}"),
+        // GitHub API events never reach a notification.
+        _ => b.to_string(),
     }
 }
 
@@ -193,6 +197,8 @@ mod tests {
             ref_name: name.to_string(),
             count,
             at: 0,
+            actor: None,
+            action: None,
         }
     }
 
@@ -357,7 +363,9 @@ mod tests {
             kind: EventKind::NewCommits,
             ref_name: "origin/main".into(),
             count: Some(1),
-            at: 100
+            at: 100,
+            actor: None,
+            action: None,
         }));
         assert!(events
             .iter()

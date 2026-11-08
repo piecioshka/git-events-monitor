@@ -56,6 +56,21 @@ pub enum EventKind {
     NewTag,
     DeletedTag,
     MovedTag,
+    // From the GitHub Events API, shown only in the Events view.
+    PullRequest,
+    PullRequestReview,
+    PullRequestReviewComment,
+    Issue,
+    IssueComment,
+    CommitComment,
+    Release,
+    Discussion,
+    DiscussionComment,
+    Fork,
+    Star,
+    Member,
+    Public,
+    Wiki,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,6 +82,21 @@ pub struct RepoEvent {
     pub count: Option<u32>,
     /// Unix seconds.
     pub at: i64,
+    /// GitHub login; only events from the GitHub API have one.
+    #[serde(default)]
+    pub actor: Option<String>,
+    /// GitHub action, e.g. "opened", "merged" or "approved".
+    #[serde(default)]
+    pub action: Option<String>,
+}
+
+/// A GitHub API problem that affects every repository, not just one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GithubIssue {
+    InvalidToken,
+    RateLimited,
+    Unreachable,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -125,7 +155,7 @@ pub struct RepoStatus {
     pub unpushed_commits: u32,
     pub last_fetch_at: Option<i64>,
     pub error: Option<AccessError>,
-    /// Newest first, max 50.
+    /// Newest first, max 100.
     pub events: Vec<RepoEvent>,
 }
 
@@ -144,6 +174,8 @@ pub struct Snapshot {
     pub repos: Vec<RepoStatus>,
     pub last_check_at: Option<i64>,
     pub checking: bool,
+    #[serde(default)]
+    pub github_issue: Option<GithubIssue>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -152,6 +184,10 @@ pub struct PersistedRepo {
     pub refs: RefMap,
     pub events: Vec<RepoEvent>,
     pub last_fetch_at: Option<i64>,
+    /// Newest GitHub event already seen; `None` until the first answer.
+    pub github_last_event_id: Option<u64>,
+    /// Lets an unchanged repo answer 304, which does not use up the rate limit.
+    pub github_etag: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

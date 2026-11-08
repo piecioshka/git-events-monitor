@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::Semaphore;
 
 const MAX_CONCURRENT: usize = 4;
-const MAX_EVENTS: usize = 50;
+pub const MAX_EVENTS: usize = 100;
 
 pub trait Notifier: Send + Sync {
     fn notify(&self, title: &str, body: &str);
@@ -218,6 +218,7 @@ impl Monitor {
             repos,
             last_check_at: Some(now),
             checking: false,
+            github_issue: None,
         }
     }
 

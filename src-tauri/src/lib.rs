@@ -2,6 +2,8 @@ pub mod diff;
 pub mod discovery;
 pub mod errors;
 pub mod git;
+pub mod github;
+pub mod keychain;
 pub mod model;
 pub mod monitor;
 pub mod ssh;
@@ -50,6 +52,7 @@ impl AppCtx {
             repos: Vec::new(),
             last_check_at: state.last_check_at,
             checking: false,
+            github_issue: None,
         };
         Self {
             dir,
@@ -213,9 +216,12 @@ async fn run_check(app: &AppHandle) {
     let notifier = TauriNotifier { app: app.clone() };
     let snapshot = {
         let mut state = ctx.state.lock().await;
-        let snapshot = Monitor::new()
+        let mut snapshot = Monitor::new()
             .run_cycle(&settings, &mut state, &notifier, FETCH_TIMEOUT)
             .await;
+        if let Some(token) = keychain::read_token().await {
+            github::poll(&token, &mut state, &mut snapshot).await;
+        }
         if let Err(e) = store::save_state(&ctx.dir, &state) {
             eprintln!("save state: {e}");
         }
@@ -332,6 +338,30 @@ async fn get_ssh_report(app: AppHandle) -> ssh::SshReport {
     ssh::build_report(&repos).await
 }
 
+/// The token itself never travels to the frontend.
+#[tauri::command]
+async fn has_github_token() -> bool {
+    keychain::read_token().await.is_some()
+}
+
+#[tauri::command]
+async fn set_github_token(app: AppHandle, token: String) -> Result<(), String> {
+    let token = token.trim();
+    if !keychain::is_valid_token(token) {
+        return Err("invalidToken".into());
+    }
+    keychain::store_token(token).await?;
+    spawn_check(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn delete_github_token(ctx: State<'_, AppCtx>) -> Result<(), String> {
+    keychain::delete_token().await;
+    lock(&ctx.snapshot).github_issue = None;
+    Ok(())
+}
+
 #[tauri::command]
 fn check_now(app: AppHandle) {
     spawn_check(&app);
@@ -425,6 +455,9 @@ pub fn run() {
             get_snapshot,
             get_ssh_report,
             get_app_info,
+            has_github_token,
+            set_github_token,
+            delete_github_token,
             check_now,
             hide_window,
             set_dialog_open

@@ -18,7 +18,7 @@ export interface Settings {
   theme: Theme | null;
 }
 
-export type EventKind =
+export type GitEventKind =
   | "newCommits"
   | "forcePush"
   | "newBranch"
@@ -27,12 +27,37 @@ export type EventKind =
   | "deletedTag"
   | "movedTag";
 
+/** From the GitHub Events API; shown only in the Events view. */
+export type GithubEventKind =
+  | "pullRequest"
+  | "pullRequestReview"
+  | "pullRequestReviewComment"
+  | "issue"
+  | "issueComment"
+  | "commitComment"
+  | "release"
+  | "discussion"
+  | "discussionComment"
+  | "fork"
+  | "star"
+  | "member"
+  | "public"
+  | "wiki";
+
+export type EventKind = GitEventKind | GithubEventKind;
+
 export interface RepoEvent {
   kind: EventKind;
   refName: string;
   count: number | null;
   at: number;
+  /** GitHub login; only events from the GitHub API have one. */
+  actor: string | null;
+  /** GitHub action, e.g. "opened", "merged" or "approved". */
+  action: string | null;
 }
+
+export type GithubIssue = "invalidToken" | "rateLimited" | "unreachable";
 
 export type AccessErrorKind = "vpn" | "sshKey" | "other";
 
@@ -85,6 +110,7 @@ export interface Snapshot {
   repos: RepoStatus[];
   lastCheckAt: number | null;
   checking: boolean;
+  githubIssue: GithubIssue | null;
 }
 
 // Mirrors src-tauri/src/ssh.rs.
@@ -135,6 +161,10 @@ export interface Backend {
   checkNow(): Promise<void>;
   getSshReport(): Promise<SshReport>;
   getAppInfo(): Promise<AppInfo>;
+  hasGithubToken(): Promise<boolean>;
+  /** Rejects with "invalidToken" or a Keychain error message. */
+  setGithubToken(token: string): Promise<void>;
+  deleteGithubToken(): Promise<void>;
   hideWindow(): Promise<void>;
   /** Opens the native folder picker; returns the chosen paths (empty when cancelled). */
   pickFolders(): Promise<string[]>;
@@ -156,6 +186,9 @@ const tauriBackend: Backend = {
   checkNow: () => invoke<void>("check_now"),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
+  hasGithubToken: () => invoke<boolean>("has_github_token"),
+  setGithubToken: (token) => invoke<void>("set_github_token", { token }),
+  deleteGithubToken: () => invoke<void>("delete_github_token"),
   hideWindow: () => invoke<void>("hide_window"),
   async pickFolders() {
     // Keeps the window from hiding while the native dialog has focus.

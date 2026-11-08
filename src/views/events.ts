@@ -2,9 +2,9 @@ import type { EventKind, Snapshot } from "../api";
 import { el, iconButton } from "../dom";
 import {
   aggregateEvents,
-  EVENT_KINDS,
   groupByDay,
   hideKinds,
+  presentKinds,
   type FeedItem,
 } from "../events-model";
 import { describeEvent, formatDateTime } from "../format";
@@ -20,6 +20,20 @@ const kindLabels: Record<EventKind, MessageKey> = {
   newTag: "kindNewTag",
   movedTag: "kindMovedTag",
   deletedTag: "kindDeletedTag",
+  pullRequest: "kindPullRequest",
+  pullRequestReview: "kindPullRequestReview",
+  pullRequestReviewComment: "kindPullRequestReviewComment",
+  issue: "kindIssue",
+  issueComment: "kindIssueComment",
+  commitComment: "kindCommitComment",
+  release: "kindRelease",
+  discussion: "kindDiscussion",
+  discussionComment: "kindDiscussionComment",
+  fork: "kindFork",
+  star: "kindStar",
+  member: "kindMember",
+  public: "kindPublic",
+  wiki: "kindWiki",
 };
 
 // Survives re-renders: the view is rebuilt after every check.
@@ -65,11 +79,14 @@ function feedBody(items: readonly FeedItem[]): HTMLElement {
   return body;
 }
 
-function kindFilter(onChange: () => void): HTMLElement {
+function kindFilter(
+  items: readonly FeedItem[],
+  onChange: () => void,
+): HTMLElement {
   const group = el("div", "feed-filter");
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", t("eventsFilterLabel"));
-  for (const kind of EVENT_KINDS) {
+  for (const kind of presentKinds(items)) {
     const chip = el("button", `feed-chip event-${kind}`);
     chip.type = "button";
     chip.setAttribute("aria-pressed", String(!hiddenKinds.has(kind)));
@@ -104,7 +121,7 @@ export function createEventsView(
   view.append(header);
   if (items.length > 0) {
     view.append(
-      kindFilter(() => {
+      kindFilter(items, () => {
         const next = feedBody(items);
         body.replaceWith(next);
         body = next;

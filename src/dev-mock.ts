@@ -21,7 +21,24 @@ function event(
   hoursAgo: number,
   count: number | null = null,
 ): RepoEvent {
-  return { kind, refName, count, at: now - hoursAgo * HOUR };
+  return {
+    kind,
+    refName,
+    count,
+    at: now - hoursAgo * HOUR,
+    actor: null,
+    action: null,
+  };
+}
+
+function githubEvent(
+  kind: RepoEvent["kind"],
+  refName: string,
+  hoursAgo: number,
+  actor: string,
+  action: string | null = null,
+): RepoEvent {
+  return { ...event(kind, refName, hoursAgo), actor, action };
 }
 
 function repo(
@@ -73,6 +90,37 @@ const sampleRepos: RepoStatus[] = [
     unpushedCommits: 3,
     events: [
       event("newCommits", "origin/main", 0.3, 3),
+      githubEvent(
+        "pullRequest",
+        "#214 Add session cache",
+        0.5,
+        "anna-dev",
+        "opened",
+      ),
+      githubEvent(
+        "pullRequestReview",
+        "#214 Add session cache",
+        0.8,
+        "tom-qa",
+        "approved",
+      ),
+      githubEvent(
+        "issue",
+        "#198 Upload retries forever",
+        1.2,
+        "tom-qa",
+        "closed",
+      ),
+      githubEvent(
+        "issueComment",
+        "#198 Upload retries forever",
+        1.4,
+        "anna-dev",
+        "created",
+      ),
+      githubEvent("release", "v2.4.0", 1.8, "anna-dev", "published"),
+      githubEvent("fork", "someone/platform-core", 3, "someone", "forked"),
+      githubEvent("star", "", 4, "someone", "started"),
       event("movedTag", "v2.4.0", 2),
       event("newBranch", "origin/feature/session-cache", 5),
       event("forcePush", "origin/feature/upload-retry", 26),
@@ -320,6 +368,7 @@ const emptySshReport: SshReport = {
 type Listener<T> = (value: T) => void;
 
 export function createMockBackend(mode: string | null): Backend {
+  let githubTokenSet = false;
   let settings: Settings = {
     workspaces:
       mode === "empty" ? [] : ["/Users/dev/projects", "/Users/dev/work"],
@@ -333,8 +382,18 @@ export function createMockBackend(mode: string | null): Backend {
   };
   let snapshot: Snapshot =
     mode === "empty" || mode === "checking"
-      ? { repos: [], lastCheckAt: null, checking: mode === "checking" }
-      : { repos: sampleRepos, lastCheckAt: now - 120, checking: false };
+      ? {
+          repos: [],
+          lastCheckAt: null,
+          checking: mode === "checking",
+          githubIssue: null,
+        }
+      : {
+          repos: sampleRepos,
+          lastCheckAt: now - 120,
+          checking: false,
+          githubIssue: null,
+        };
   const snapshotListeners = new Set<Listener<Snapshot>>();
 
   const emit = (next: Snapshot): void => {
@@ -361,8 +420,21 @@ export function createMockBackend(mode: string | null): Backend {
           repos,
           lastCheckAt: Math.floor(Date.now() / 1000),
           checking: false,
+          githubIssue: null,
         });
       }, 1500);
+    },
+    hasGithubToken: () => Promise.resolve(githubTokenSet),
+    setGithubToken(token) {
+      if (/\s/.test(token.trim())) {
+        return Promise.reject("invalidToken");
+      }
+      githubTokenSet = true;
+      return Promise.resolve();
+    },
+    deleteGithubToken() {
+      githubTokenSet = false;
+      return Promise.resolve();
     },
     getAppInfo: () =>
       Promise.resolve({

@@ -23,7 +23,14 @@ function head(overrides: Partial<LocalHead>): LocalHead {
 }
 
 function commits(count: number | null): RepoEvent {
-  return { kind: "newCommits", refName: "origin/main", count, at: 0 };
+  return {
+    kind: "newCommits",
+    refName: "origin/main",
+    count,
+    at: 0,
+    actor: null,
+    action: null,
+  };
 }
 
 describe("formatDateTime", () => {
@@ -85,17 +92,33 @@ describe("describeEvent", () => {
         refName: "origin/dev",
         count: null,
         at: 0,
+        actor: null,
+        action: null,
       }),
     ).toBe("force push on origin/dev");
     expect(
-      describeEvent({ kind: "movedTag", refName: "v1.2", count: null, at: 0 }),
+      describeEvent({
+        kind: "movedTag",
+        refName: "v1.2",
+        count: null,
+        at: 0,
+        actor: null,
+        action: null,
+      }),
     ).toBe("moved tag v1.2");
   });
 
   it("describes every kind in Polish", () => {
     setLanguage("pl");
     const ev = (kind: RepoEvent["kind"]): string =>
-      describeEvent({ kind, refName: "x", count: null, at: 0 });
+      describeEvent({
+        kind,
+        refName: "x",
+        count: null,
+        at: 0,
+        actor: null,
+        action: null,
+      });
     expect(ev("forcePush")).toBe("force push na x");
     expect(ev("newBranch")).toBe("nowa gałąź x");
     expect(ev("deletedBranch")).toBe("usunięta gałąź x");
@@ -204,5 +227,47 @@ describe("formatLocalChanges", () => {
     expect(
       formatLocalChanges({ unpushedCommits: 1, untrackedFiles: 1 }),
     ).toEqual(["1 niewypchnięty commit", "1 nieśledzony plik"]);
+  });
+});
+
+describe("describeEvent for GitHub events", () => {
+  function github(
+    kind: RepoEvent["kind"],
+    refName: string,
+    action: string | null,
+  ): RepoEvent {
+    return { kind, refName, count: null, at: 0, actor: "octocat", action };
+  }
+
+  it("translates the action and names the author", () => {
+    setLanguage("en");
+    expect(describeEvent(github("pullRequest", "#8 Fix", "merged"))).toBe(
+      "octocat merged pull request #8 Fix",
+    );
+    setLanguage("pl");
+    expect(describeEvent(github("issue", "#7", "closed"))).toBe(
+      "octocat: zamknięto issue #7",
+    );
+  });
+
+  it("maps a review state to its phrase", () => {
+    setLanguage("en");
+    expect(
+      describeEvent(github("pullRequestReview", "#8", "changes_requested")),
+    ).toBe("octocat requested changes on pull request #8");
+  });
+
+  it("falls back to the raw action GitHub adds later", () => {
+    setLanguage("pl");
+    expect(describeEvent(github("issue", "#7", "pinned"))).toBe(
+      "octocat: pinned issue #7",
+    );
+  });
+
+  it("has no dangling space for events without a target", () => {
+    setLanguage("en");
+    expect(describeEvent(github("star", "", "started"))).toBe(
+      "octocat starred the repository",
+    );
   });
 });
