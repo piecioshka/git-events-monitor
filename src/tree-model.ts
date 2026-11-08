@@ -90,11 +90,16 @@ function byName(a: RepoStatus, b: RepoStatus): number {
   return a.name.localeCompare(b.name);
 }
 
-/** One root per workspace, in order of first appearance; a workspace that is itself a repository is a leaf. */
+/** One root per workspace, in the order of `workspaces` (others last); a workspace that is itself a repository is a leaf. */
 export function buildTree(
   repos: readonly RepoStatus[],
   compare: RepoCompare = byName,
+  workspaces: readonly string[] = [],
 ): TreeNode[] {
+  const rank = (workspace: string): number => {
+    const index = workspaces.indexOf(workspace);
+    return index === -1 ? workspaces.length : index;
+  };
   const roots = new Map<string, FolderDraft | RepoStatus>();
   for (const repo of repos) {
     if (repo.relativePath === ".") {
@@ -108,7 +113,9 @@ export function buildTree(
     }
     place(root, repo);
   }
-  return [...roots.values()].map((root): TreeNode =>
-    "folders" in root ? toNode(root, compare) : { kind: "repo", repo: root },
-  );
+  return [...roots.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([, root]): TreeNode =>
+      "folders" in root ? toNode(root, compare) : { kind: "repo", repo: root },
+    );
 }

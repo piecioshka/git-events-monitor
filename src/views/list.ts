@@ -407,9 +407,11 @@ export function createListView(
         if (viewMode === "tree") {
           const filtering = filterText.trim() !== "" || onlyProblems;
           list.append(
-            ...buildTree(visible, repoComparator(repoSort)).map((node) =>
-              treeItem(node, filtering),
-            ),
+            ...buildTree(
+              visible,
+              repoComparator(repoSort),
+              current.settings.workspaces,
+            ).map((node) => treeItem(node, filtering)),
           );
         } else {
           list.append(...visible.map((repo) => repoItem(repo)));

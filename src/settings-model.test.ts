@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addWorkspaces,
+  moveWorkspace,
   parseInterval,
   removeWorkspace,
 } from "./settings-model";
@@ -34,5 +35,20 @@ describe("workspaces", () => {
 
   it("removes a folder", () => {
     expect(removeWorkspace(["/a", "/b"], "/a")).toEqual(["/b"]);
+  });
+});
+
+describe("moveWorkspace", () => {
+  const list = ["/a", "/b", "/c"];
+
+  it("moves a workspace up and down", () => {
+    expect(moveWorkspace(list, "/b", -1)).toEqual(["/b", "/a", "/c"]);
+    expect(moveWorkspace(list, "/b", 1)).toEqual(["/a", "/c", "/b"]);
+  });
+
+  it("changes nothing past either end or for an unknown path", () => {
+    expect(moveWorkspace(list, "/a", -1)).toEqual(list);
+    expect(moveWorkspace(list, "/c", 1)).toEqual(list);
+    expect(moveWorkspace(list, "/x", 1)).toEqual(list);
   });
 });

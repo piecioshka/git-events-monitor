@@ -1280,7 +1280,7 @@ button {
 .workspace-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   min-width: 0;
   padding: 2px 4px 2px 10px;
 }
@@ -1295,6 +1295,10 @@ button {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.workspace-move:disabled {
+  opacity: 0.3;
 }
 
 .workspace-remove:hover {

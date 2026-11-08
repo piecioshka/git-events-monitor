@@ -122,3 +122,18 @@ describe("buildTree", () => {
     expect(folder(folder(first[0]).children[0]).id).toBe("/w/work/a");
   });
 });
+
+describe("buildTree workspace order", () => {
+  const repos = [repo("/b", "one"), repo("/a", "two"), repo("/c", "three")];
+  const roots = (workspaces?: string[]): string[] =>
+    buildTree(repos, undefined, workspaces).map((node) => folder(node).id);
+
+  it("follows the configured order and puts unknown workspaces last", () => {
+    expect(roots(["/a", "/b", "/c"])).toEqual(["/a", "/b", "/c"]);
+    expect(roots(["/c", "/a"])).toEqual(["/c", "/a", "/b"]);
+  });
+
+  it("keeps the order of appearance without a configured order", () => {
+    expect(roots()).toEqual(["/b", "/a", "/c"]);
+  });
+});

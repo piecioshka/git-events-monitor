@@ -8,6 +8,7 @@ import {
   MAX_INTERVAL,
   MIN_INTERVAL,
   addWorkspaces,
+  moveWorkspace,
   parseInterval,
   removeWorkspace,
 } from "../settings-model";
@@ -67,7 +68,27 @@ function widthRow(deps: SettingsViewDeps): HTMLElement {
 
 function workspacesSection(deps: SettingsViewDeps): HTMLElement {
   const list = el("ul", "workspace-list");
-  for (const path of deps.settings.workspaces) {
+  const moveButton = (
+    path: string,
+    offset: -1 | 1,
+    index: number,
+  ): HTMLButtonElement => {
+    const button = iconButton(
+      "workspace-move",
+      t(offset < 0 ? "moveWorkspaceUp" : "moveWorkspaceDown", { path }),
+      icon(offset < 0 ? "chevronUp" : "chevronDown"),
+    );
+    const target = index + offset;
+    button.disabled = target < 0 || target >= deps.settings.workspaces.length;
+    button.addEventListener("click", () => {
+      deps.save((current) => ({
+        ...current,
+        workspaces: moveWorkspace(current.workspaces, path, offset),
+      }));
+    });
+    return button;
+  };
+  for (const [index, path] of deps.settings.workspaces.entries()) {
     const item = el("li", "workspace-item");
     const text = el("span", "workspace-path", path);
     text.title = path;
@@ -82,7 +103,12 @@ function workspacesSection(deps: SettingsViewDeps): HTMLElement {
         workspaces: removeWorkspace(current.workspaces, path),
       }));
     });
-    item.append(text, remove);
+    item.append(
+      text,
+      moveButton(path, -1, index),
+      moveButton(path, 1, index),
+      remove,
+    );
     list.append(item);
   }
 
