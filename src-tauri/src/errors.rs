@@ -15,6 +15,11 @@ const SSH_PATTERNS: [&str; 3] = [
     "could not read from remote repository",
 ];
 
+const NOT_FOUND_PATTERNS: [&str; 2] = [
+    "repository not found",
+    "does not appear to be a git repository",
+];
+
 /// Classifies a failed git network operation by its stderr.
 pub fn classify(stderr: &str, timed_out: bool) -> AccessError {
     let lower = stderr.to_lowercase();
@@ -22,6 +27,8 @@ pub fn classify(stderr: &str, timed_out: bool) -> AccessError {
     let is_vpn = timed_out || VPN_PATTERNS.iter().any(|p| lower.contains(p));
     let kind = if is_vpn {
         AccessErrorKind::Vpn
+    } else if NOT_FOUND_PATTERNS.iter().any(|p| lower.contains(p)) {
+        AccessErrorKind::Other
     } else if SSH_PATTERNS.iter().any(|p| lower.contains(p)) {
         AccessErrorKind::SshKey
     } else {
@@ -94,6 +101,17 @@ mod tests {
             false,
         );
         assert_eq!(e.kind, AccessErrorKind::SshKey);
+    }
+
+    #[test]
+    fn missing_repository_is_other_not_ssh_key() {
+        for s in [
+            "ERROR: Repository not found.\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.",
+            "fatal: '/nonexistent/repo.git' does not appear to be a git repository\nfatal: Could not read from remote repository.",
+            "remote: Repository not found.\nfatal: repository 'https://github.com/x/y.git/' not found",
+        ] {
+            assert_eq!(classify(s, false).kind, AccessErrorKind::Other, "{s}");
+        }
     }
 
     #[test]
