@@ -36,6 +36,8 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 | ![Repository details](screenshots/details-light.png) | ![Settings](screenshots/settings-dark.png) |
 | **Polish interface** | **Keyboard shortcuts** |
 | ![Polish interface](screenshots/list-pl-dark.png) | ![Cheat sheet](screenshots/cheatsheet-light.png) |
+| **SSH keys** | **Repositories in dark theme** |
+| ![SSH keys](screenshots/ssh-light.png) | ![Repositories in dark theme](screenshots/list-dark.png) |
 
 ## How it works 🔍
 
