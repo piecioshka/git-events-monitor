@@ -4,19 +4,20 @@ import { icon } from "./icons";
 
 export interface TopbarHandlers {
   checkNow(): void;
+  goHome(): void;
   toggleEvents(): void;
   toggleSsh(): void;
   openSettings(): void;
 }
 
-export type TopbarView = "events" | "ssh" | "settings" | null;
+export type TopbarView = "list" | "events" | "ssh" | "settings";
 
 export interface Topbar {
   element: HTMLElement;
   setChecking(checking: boolean): void;
 }
 
-/** Title, check now, events, SSH keys and settings; language and theme live in Settings. */
+/** Check now and title on the left; home, events, SSH keys and settings on the right; language and theme live in Settings. */
 export function createTopbar(
   checking: boolean,
   activeView: TopbarView,
@@ -28,6 +29,10 @@ export function createTopbar(
   const actions = el("div", "topbar-actions");
   const check = iconButton("check-button", t("checkNow"), icon("refresh"));
   check.addEventListener("click", handlers.checkNow);
+
+  const home = iconButton("home-button", t("openHome"), icon("home"));
+  home.setAttribute("aria-pressed", String(activeView === "list"));
+  home.addEventListener("click", handlers.goHome);
 
   const events = iconButton("events-button", t("eventsTitle"), icon("bell"));
   events.setAttribute("aria-pressed", String(activeView === "events"));
@@ -45,8 +50,8 @@ export function createTopbar(
   settings.setAttribute("aria-pressed", String(activeView === "settings"));
   settings.addEventListener("click", handlers.openSettings);
 
-  actions.append(check, events, ssh, settings);
-  header.append(title, actions);
+  actions.append(home, events, ssh, settings);
+  header.append(check, title, actions);
 
   const setChecking = (value: boolean): void => {
     check.classList.toggle("is-spinning", value);

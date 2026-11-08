@@ -166,9 +166,10 @@ function render(app: App): void {
   }
   app.topbar = createTopbar(
     route === "ssh" ? app.ssh.loading : app.snapshot.checking,
-    route === "list" ? null : route,
+    route,
     {
       checkNow: () => refresh(app),
+      goHome: () => navigate(app, "list"),
       toggleEvents: () => navigate(app, route === "events" ? "list" : "events"),
       toggleSsh: () => navigate(app, route === "ssh" ? "list" : "ssh"),
       openSettings: () =>
