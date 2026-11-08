@@ -25,6 +25,7 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 - 🗂️ One glance per repository _(latest remote commit with author and date, plus your branch ahead/behind)_
 - ⏱️ Checks every 5 minutes in the background _(1 to 120 minutes, or only when you press refresh)_
 - 🪶 Lightweight _(about 12 MB, built with Tauri and Rust, no Electron)_
+- 📜 One feed of every event from all your repositories, grouped by day
 - 🌳 List or folder tree, sorted your way _(problems first, newest commit, name, or most commits to pull)_
 - 🔎 Instant filter and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🌓 Light and dark theme, English and Polish
@@ -39,6 +40,8 @@ It never pulls, merges, or checks anything out. Your working trees and local bra
 | ![Polish interface](screenshots/list-pl-dark.png) | ![Cheat sheet](screenshots/cheatsheet-light.png) |
 | **SSH keys** | **Tree view** |
 | ![SSH keys](screenshots/ssh-light.png) | ![Tree view](screenshots/tree-light.png) |
+| **Events** | **Dark theme** |
+| ![Events](screenshots/events-light.png) | ![Dark theme](screenshots/list-dark.png) |
 
 ## How it works 🔍
 

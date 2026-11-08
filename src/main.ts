@@ -12,15 +12,17 @@ import { applyTheme, currentTheme, onSystemThemeChange } from "./theme";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
 import { createTopbar, type Topbar } from "./topbar";
 import { createListView, type ListView } from "./views/list";
+import { createEventsView } from "./views/events";
 import { createSettingsView } from "./views/settings";
 import { createSshView, type SshViewState } from "./views/ssh";
 
-type Route = "list" | "ssh" | "settings";
+type Route = "list" | "ssh" | "events" | "settings";
 type TabRoute = Exclude<Route, "settings">;
 
 const HASHES: Record<Route, string> = {
   list: "#/",
   ssh: "#/ssh",
+  events: "#/events",
   settings: "#/settings",
 };
 
@@ -46,6 +48,8 @@ function currentRoute(): Route {
       return "settings";
     case HASHES.ssh:
       return "ssh";
+    case HASHES.events:
+      return "events";
     default:
       return "list";
   }
@@ -165,6 +169,7 @@ function render(app: App): void {
     route === "list" ? null : route,
     {
       checkNow: () => refresh(app),
+      toggleEvents: () => navigate(app, route === "events" ? "list" : "events"),
       toggleSsh: () => navigate(app, route === "ssh" ? "list" : "ssh"),
       openSettings: () =>
         navigate(app, route === "settings" ? app.lastTab : "settings"),
@@ -188,6 +193,8 @@ function render(app: App): void {
   }
   if (route === "ssh") {
     view = createSshView(app.ssh, () => navigate(app, "list"));
+  } else if (route === "events") {
+    view = createEventsView(app.snapshot, () => navigate(app, "list"));
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
@@ -203,7 +210,7 @@ function escape(app: App): void {
     navigate(app, app.lastTab);
     return;
   }
-  if (currentRoute() === "ssh") {
+  if (currentRoute() === "ssh" || currentRoute() === "events") {
     navigate(app, "list");
     return;
   }
@@ -228,6 +235,9 @@ async function start(root: HTMLElement): Promise<void> {
       app.topbar?.setChecking(next.checking);
     }
     app.listView?.update(app.settings, next);
+    if (app.route === "events") {
+      render(app);
+    }
   });
   const [settings, fetched, appInfo] = await Promise.all([
     backend.getSettings(),
@@ -276,6 +286,7 @@ async function start(root: HTMLElement): Promise<void> {
     settings: () => navigate(ready, "settings"),
     showRepos: () => navigate(ready, "list"),
     showSsh: () => navigate(ready, "ssh"),
+    showEvents: () => navigate(ready, "events"),
     toggleRepoView: () => ready.listView?.toggleViewMode(),
     escape: () => escape(ready),
   });

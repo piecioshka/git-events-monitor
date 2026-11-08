@@ -10,6 +10,7 @@ export type ShortcutAction =
   | "escape"
   | "showRepos"
   | "showSsh"
+  | "showEvents"
   | "toggleRepoView";
 
 export interface KeyInput {
@@ -50,6 +51,8 @@ export function resolveShortcut(input: KeyInput): ShortcutAction | null {
       return "showRepos";
     case "2":
       return "showSsh";
+    case "3":
+      return "showEvents";
     case "t":
       return "toggleRepoView";
     default:
@@ -76,6 +79,7 @@ const cheatsheetRows: ReadonlyArray<{ keys: string[]; label: MessageKey }> = [
   { keys: ["/", "⌘K"], label: "shortcutFilter" },
   { keys: ["1"], label: "shortcutRepos" },
   { keys: ["2"], label: "shortcutSsh" },
+  { keys: ["3"], label: "shortcutEvents" },
   { keys: ["T"], label: "shortcutToggleView" },
   { keys: ["R"], label: "shortcutCheck" },
   { keys: [",", "⌘,"], label: "shortcutSettings" },

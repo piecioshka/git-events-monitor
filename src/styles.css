@@ -642,6 +642,48 @@ button {
   color: var(--error-text);
 }
 
+/* Events feed */
+
+.feed-day-title {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 6px var(--gutter);
+  border-bottom: 1px solid var(--separator);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed-item {
+  min-width: 0;
+  padding: 6px var(--gutter);
+  border-bottom: 1px solid var(--separator);
+}
+
+.feed-item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.feed-repo {
+  overflow: hidden;
+  min-width: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* SSH keys */
 
 .ssh-body {
