@@ -1,4 +1,5 @@
 import type { RepoStatus, Snapshot } from "./api";
+import type { RepoCompare } from "./tree-model";
 
 export type RepoStatusKind = "ok" | "error" | "noRemote";
 
@@ -10,21 +11,44 @@ export function repoStatusKind(repo: RepoStatus): RepoStatusKind {
   return repo.hasRemote ? "ok" : "noRemote";
 }
 
-/** Errors first, then by newest remote commit, then by name. */
-export function sortRepos(repos: readonly RepoStatus[]): RepoStatus[] {
-  return [...repos].sort((a, b) => {
-    const errorOrder = Number(b.error !== null) - Number(a.error !== null);
-    if (errorOrder !== 0) {
-      return errorOrder;
-    }
-    const timeOrder =
-      (b.latestRemote?.timestamp ?? -Infinity) -
-      (a.latestRemote?.timestamp ?? -Infinity);
-    if (timeOrder !== 0 && !Number.isNaN(timeOrder)) {
-      return timeOrder;
-    }
-    return a.name.localeCompare(b.name);
-  });
+export const REPO_SORTS = ["status", "recent", "name", "behind"] as const;
+
+export type RepoSort = (typeof REPO_SORTS)[number];
+
+export function parseRepoSort(value: string | null): RepoSort {
+  return REPO_SORTS.find((mode) => mode === value) ?? "status";
+}
+
+function byName(a: RepoStatus, b: RepoStatus): number {
+  return a.name.localeCompare(b.name);
+}
+
+function byNewestCommit(a: RepoStatus, b: RepoStatus): number {
+  const order =
+    (b.latestRemote?.timestamp ?? -Infinity) -
+    (a.latestRemote?.timestamp ?? -Infinity);
+  return order !== 0 && !Number.isNaN(order) ? order : byName(a, b);
+}
+
+const comparators: Record<RepoSort, RepoCompare> = {
+  /** Errors first, then by newest remote commit, then by name. */
+  status: (a, b) =>
+    Number(b.error !== null) - Number(a.error !== null) || byNewestCommit(a, b),
+  recent: byNewestCommit,
+  name: byName,
+  behind: (a, b) =>
+    (b.localHead?.behind ?? 0) - (a.localHead?.behind ?? 0) || byName(a, b),
+};
+
+export function repoComparator(mode: RepoSort): RepoCompare {
+  return comparators[mode];
+}
+
+export function sortRepos(
+  repos: readonly RepoStatus[],
+  mode: RepoSort = "status",
+): RepoStatus[] {
+  return [...repos].sort(comparators[mode]);
 }
 
 export function matchesFilter(repo: RepoStatus, query: string): boolean {

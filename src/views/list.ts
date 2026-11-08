@@ -6,15 +6,25 @@ import {
   formatAheadBehind,
   formatDateTime,
 } from "../format";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
 import {
   listState,
   matchesFilter,
+  parseRepoSort,
+  repoComparator,
   repoStatusKind,
+  REPO_SORTS,
   sortRepos,
+  type RepoSort,
 } from "../list-model";
-import { loadViewMode, saveViewMode, type RepoViewMode } from "../list-prefs";
+import {
+  loadRepoSort,
+  loadViewMode,
+  saveRepoSort,
+  saveViewMode,
+  type RepoViewMode,
+} from "../list-prefs";
 import { buildTree, type FolderNode, type TreeNode } from "../tree-model";
 
 const MAX_DETAIL_EVENTS = 10;
@@ -37,6 +47,14 @@ let filterText = "";
 const expanded = new Set<string>();
 const collapsedFolders = new Set<string>();
 let viewMode: RepoViewMode = loadViewMode();
+let repoSort: RepoSort = loadRepoSort();
+
+const sortLabels: Record<RepoSort, MessageKey> = {
+  status: "sortStatus",
+  recent: "sortRecent",
+  name: "sortName",
+  behind: "sortBehind",
+};
 
 function subheaderText(snapshot: Snapshot): string {
   if (snapshot.checking) {
@@ -274,7 +292,17 @@ export function createListView(
     icon("folderTree"),
   );
   viewToggle.append(listButton, treeButton);
-  toolbar.append(viewToggle);
+
+  const sortControl = el("label", "sort-control");
+  const sortSelect = el("select", "sort-select");
+  for (const mode of REPO_SORTS) {
+    const option = el("option", "sort-option", t(sortLabels[mode]));
+    option.value = mode;
+    sortSelect.append(option);
+  }
+  sortSelect.value = repoSort;
+  sortControl.append(el("span", "sort-label", t("sortLabel")), sortSelect);
+  toolbar.append(sortControl, viewToggle);
 
   const body = el("div", "list-body");
   view.append(subheader, filterBox, toolbar, body);
@@ -284,6 +312,7 @@ export function createListView(
   const renderBody = (): void => {
     const visible = sortRepos(
       current.snapshot.repos.filter((repo) => matchesFilter(repo, filterText)),
+      repoSort,
     );
     const state = listState(
       current.settings.workspaces,
@@ -328,7 +357,9 @@ export function createListView(
         if (viewMode === "tree") {
           const filtering = filterText.trim() !== "";
           list.append(
-            ...buildTree(visible).map((node) => treeItem(node, filtering)),
+            ...buildTree(visible, repoComparator(repoSort)).map((node) =>
+              treeItem(node, filtering),
+            ),
           );
         } else {
           list.append(...visible.map((repo) => repoItem(repo)));
@@ -345,6 +376,14 @@ export function createListView(
     renderBody();
     body.scrollTop = 0;
   };
+  sortSelect.addEventListener("change", () => {
+    repoSort = parseRepoSort(sortSelect.value);
+    saveRepoSort(repoSort);
+    // A focused select would swallow the single-key shortcuts.
+    sortSelect.blur();
+    renderBody();
+    body.scrollTop = 0;
+  });
   listButton.addEventListener("click", () => setViewMode("list"));
   treeButton.addEventListener("click", () => setViewMode("tree"));
 

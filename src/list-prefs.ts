@@ -1,6 +1,9 @@
+import { parseRepoSort, type RepoSort } from "./list-model";
+
 export type RepoViewMode = "list" | "tree";
 
 const VIEW_KEY = "git-events-monitor:repoView";
+const SORT_KEY = "git-events-monitor:repoSort";
 
 export function parseViewMode(value: string | null): RepoViewMode {
   return value === "tree" ? "tree" : "list";
@@ -29,4 +32,12 @@ export function loadViewMode(): RepoViewMode {
 
 export function saveViewMode(mode: RepoViewMode): void {
   writePreference(VIEW_KEY, mode);
+}
+
+export function loadRepoSort(): RepoSort {
+  return parseRepoSort(readPreference(SORT_KEY));
+}
+
+export function saveRepoSort(mode: RepoSort): void {
+  writePreference(SORT_KEY, mode);
 }

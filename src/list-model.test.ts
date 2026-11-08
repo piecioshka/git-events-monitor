@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   listState,
   matchesFilter,
+  parseRepoSort,
   repoStatusKind,
   sortRepos,
+  type RepoSort,
 } from "./list-model";
 import type { RepoStatus, Snapshot } from "./api";
 
@@ -124,5 +126,60 @@ describe("listState", () => {
         1,
       ),
     ).toBe("list");
+  });
+});
+
+describe("sortRepos modes", () => {
+  const behind = (count: number): RepoStatus["localHead"] => ({
+    branch: "main",
+    detached: false,
+    upstream: "origin/main",
+    ahead: 0,
+    behind: count,
+  });
+  const broken = repo({
+    name: "broken",
+    latestRemote: commitAt(1),
+    localHead: behind(1),
+    error: { kind: "vpn", message: "x", host: null },
+  });
+  const fresh = repo({
+    name: "fresh",
+    latestRemote: commitAt(3),
+    localHead: behind(0),
+  });
+  const stale = repo({
+    name: "Stale",
+    latestRemote: commitAt(2),
+    localHead: behind(5),
+  });
+  const empty = repo({ name: "empty" });
+  const names = (mode: RepoSort): string[] =>
+    sortRepos([stale, empty, fresh, broken], mode).map((r) => r.name);
+
+  it("keeps errors first in status mode, which is the default", () => {
+    expect(names("status")).toEqual(["broken", "fresh", "Stale", "empty"]);
+    expect(sortRepos([stale, broken]).map((r) => r.name)).toEqual([
+      "broken",
+      "Stale",
+    ]);
+  });
+
+  it("orders by newest remote commit, ignoring errors", () => {
+    expect(names("recent")).toEqual(["fresh", "Stale", "broken", "empty"]);
+  });
+
+  it("orders by name without regard to case", () => {
+    expect(names("name")).toEqual(["broken", "empty", "fresh", "Stale"]);
+  });
+
+  it("orders by how many commits are waiting, then by name", () => {
+    expect(names("behind")).toEqual(["Stale", "broken", "empty", "fresh"]);
+  });
+
+  it("falls back to status for an unknown stored value", () => {
+    expect(parseRepoSort("recent")).toBe("recent");
+    expect(parseRepoSort("bogus")).toBe("status");
+    expect(parseRepoSort(null)).toBe("status");
   });
 });
