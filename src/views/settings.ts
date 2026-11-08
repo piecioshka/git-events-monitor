@@ -18,7 +18,6 @@ export interface SettingsViewDeps {
   saveError: string | null;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
-  back(): void;
 }
 
 type ToggleKey =
@@ -190,6 +189,6 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
     ),
     aboutSection(deps.appInfo),
   );
-  view.append(viewHeader(t("settingsTitle"), deps.back), body);
+  view.append(viewHeader(t("settingsTitle")), body);
   return view;
 }

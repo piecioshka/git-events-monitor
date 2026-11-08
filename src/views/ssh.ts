@@ -169,11 +169,8 @@ function body(state: SshViewState): HTMLElement {
   return box;
 }
 
-export function createSshView(
-  state: SshViewState,
-  goBack: () => void,
-): HTMLElement {
+export function createSshView(state: SshViewState): HTMLElement {
   const view = el("main", "view ssh-view");
-  view.append(viewHeader(t("sshTitle"), goBack), subheader(state), body(state));
+  view.append(viewHeader(t("sshTitle")), subheader(state), body(state));
   return view;
 }

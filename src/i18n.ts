@@ -81,7 +81,6 @@ const en = {
   shortcutEscape: "Clear filter, go back or hide the window",
   close: "Close",
   settingsTitle: "Settings",
-  back: "Back",
   sectionWorkspaces: "Workspaces",
   workspacesHint: "Folders scanned for git repositories.",
   removeWorkspace: "Remove {path}",

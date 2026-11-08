@@ -111,14 +111,11 @@ function kindFilter(onChange: () => void): HTMLElement {
   return group;
 }
 
-export function createEventsView(
-  snapshot: Snapshot,
-  goBack: () => void,
-): HTMLElement {
+export function createEventsView(snapshot: Snapshot): HTMLElement {
   const view = el("main", "view events-view");
   const items = aggregateEvents(snapshot.repos);
   let body = feedBody(items);
-  view.append(viewHeader(t("eventsTitle"), goBack));
+  view.append(viewHeader(t("eventsTitle")));
   if (items.length > 0) {
     view.append(
       kindFilter(() => {

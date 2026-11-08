@@ -1076,7 +1076,7 @@ button {
   flex: none;
   align-items: center;
   gap: 4px;
-  padding: 6px var(--gutter) 6px 6px;
+  padding: 11px var(--gutter);
   border-bottom: 1px solid var(--separator);
 }
 

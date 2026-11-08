@@ -178,16 +178,15 @@ function render(app: App): void {
       saveError: app.saveError,
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
-      back: () => navigate(app, app.lastTab),
     });
     app.root.replaceChildren(app.topbar.element, view);
     restoreScroll(app.root, offsets, previousRoute, route);
     return;
   }
   if (route === "ssh") {
-    view = createSshView(app.ssh, () => navigate(app, "list"));
+    view = createSshView(app.ssh);
   } else if (route === "events") {
-    view = createEventsView(app.snapshot, () => navigate(app, "list"));
+    view = createEventsView(app.snapshot);
   } else {
     app.listView = createListView(app.settings, app.snapshot, {
       addWorkspace: () => navigate(app, "settings"),
