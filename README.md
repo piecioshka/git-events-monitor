@@ -1,3 +1,9 @@
+<div align="center">
+
+<img src="./src-tauri/icons/icon.png" alt="Git Events Monitor icon" width="160" height="160">
+
+</div>
+
 # Git Events Monitor 🛰️
 
 <!-- prettier-ignore-start -->
