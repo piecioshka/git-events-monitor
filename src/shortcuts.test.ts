@@ -26,6 +26,12 @@ describe("resolveShortcut", () => {
     expect(resolveShortcut(key("Escape"))).toBe("escape");
   });
 
+  it("toggles the repository view with t outside text fields", () => {
+    expect(resolveShortcut(key("t"))).toBe("toggleRepoView");
+    expect(resolveShortcut(key("t", { inEditable: true }))).toBeNull();
+    expect(resolveShortcut(key("t", { metaKey: true }))).toBeNull();
+  });
+
   it("switches views with 1 and 2 outside text fields", () => {
     expect(resolveShortcut(key("1"))).toBe("showRepos");
     expect(resolveShortcut(key("2"))).toBe("showSsh");

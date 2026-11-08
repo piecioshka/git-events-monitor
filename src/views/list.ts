@@ -1,5 +1,5 @@
 import type { RepoStatus, Settings, Snapshot } from "../api";
-import { el } from "../dom";
+import { el, iconButton } from "../dom";
 import {
   describeEvent,
   errorLabel,
@@ -14,6 +14,8 @@ import {
   repoStatusKind,
   sortRepos,
 } from "../list-model";
+import { loadViewMode, saveViewMode, type RepoViewMode } from "../list-prefs";
+import { buildTree, type FolderNode, type TreeNode } from "../tree-model";
 
 const MAX_DETAIL_EVENTS = 10;
 
@@ -25,6 +27,7 @@ export interface ListView {
   element: HTMLElement;
   update(settings: Settings, snapshot: Snapshot): void;
   focusFilter(): void;
+  toggleViewMode(): void;
   /** Clears the filter; returns false when it was already empty. */
   clearFilter(): boolean;
 }
@@ -32,6 +35,8 @@ export interface ListView {
 // Survives re-renders (language or theme switch, coming back from settings).
 let filterText = "";
 const expanded = new Set<string>();
+const collapsedFolders = new Set<string>();
+let viewMode: RepoViewMode = loadViewMode();
 
 function subheaderText(snapshot: Snapshot): string {
   if (snapshot.checking) {
@@ -142,7 +147,7 @@ function details(repo: RepoStatus): HTMLElement {
   return box;
 }
 
-function repoItem(repo: RepoStatus): HTMLElement {
+function repoItem(repo: RepoStatus, showPath = true): HTMLElement {
   const status = repoStatusKind(repo);
   const isOpen = expanded.has(repo.path);
   const item = el("li", `repo status-${status}`);
@@ -154,7 +159,7 @@ function repoItem(repo: RepoStatus): HTMLElement {
 
   const head = el("div", "repo-head");
   head.append(el("span", "status-dot"), el("span", "repo-name", repo.name));
-  if (repo.relativePath !== repo.name) {
+  if (showPath && repo.relativePath !== repo.name) {
     head.append(el("span", "repo-path", repo.relativePath));
   }
   head.append(icon("chevronRight"));
@@ -165,7 +170,7 @@ function repoItem(repo: RepoStatus): HTMLElement {
     } else {
       expanded.add(repo.path);
     }
-    item.replaceWith(repoItem(repo));
+    item.replaceWith(repoItem(repo, showPath));
   });
 
   item.append(row);
@@ -173,6 +178,60 @@ function repoItem(repo: RepoStatus): HTMLElement {
     item.append(details(repo));
   }
   return item;
+}
+
+function folderCounts(node: FolderNode): HTMLElement {
+  const counts = el("span", "tree-folder-counts");
+  if (node.errors > 0) {
+    const errors = el("span", "tree-folder-errors", String(node.errors));
+    errors.title = t("treeErrors", { count: node.errors });
+    counts.append(errors);
+  }
+  counts.append(el("span", "tree-folder-total", String(node.total)));
+  return counts;
+}
+
+/** While filtering every folder stays open, so a match is never hidden. */
+function folderItem(node: FolderNode, forceOpen: boolean): HTMLElement {
+  const isOpen = forceOpen || !collapsedFolders.has(node.id);
+  const item = el("li", "tree-folder");
+  item.classList.toggle("is-open", isOpen);
+
+  const row = el("button", "tree-folder-row");
+  row.type = "button";
+  row.disabled = forceOpen;
+  row.title = node.id;
+  row.setAttribute("aria-expanded", String(isOpen));
+  row.append(
+    icon("chevronRight"),
+    icon("folder"),
+    el("span", "tree-folder-name", node.label),
+    folderCounts(node),
+  );
+  row.addEventListener("click", () => {
+    if (collapsedFolders.has(node.id)) {
+      collapsedFolders.delete(node.id);
+    } else {
+      collapsedFolders.add(node.id);
+    }
+    item.replaceWith(folderItem(node, forceOpen));
+  });
+
+  item.append(row);
+  if (isOpen) {
+    const children = el("ul", "tree-children");
+    children.append(
+      ...node.children.map((child) => treeItem(child, forceOpen)),
+    );
+    item.append(children);
+  }
+  return item;
+}
+
+function treeItem(node: TreeNode, forceOpen: boolean): HTMLElement {
+  return node.kind === "repo"
+    ? repoItem(node.repo, false)
+    : folderItem(node, forceOpen);
 }
 
 function emptyState(message: string, extra?: HTMLElement): HTMLElement {
@@ -206,8 +265,19 @@ export function createListView(
   filter.value = filterText;
   filterBox.append(filter, el("kbd", "kbd filter-hint", "⌘K"));
 
+  const toolbar = el("div", "list-toolbar");
+  const viewToggle = el("div", "view-toggle");
+  const listButton = iconButton("view-button", t("viewList"), icon("list"));
+  const treeButton = iconButton(
+    "view-button",
+    t("viewTree"),
+    icon("folderTree"),
+  );
+  viewToggle.append(listButton, treeButton);
+  toolbar.append(viewToggle);
+
   const body = el("div", "list-body");
-  view.append(subheader, filterBox, body);
+  view.append(subheader, filterBox, toolbar, body);
 
   let current = { settings, snapshot };
 
@@ -227,6 +297,9 @@ export function createListView(
         : "";
     filterBox.hidden =
       state === "noWorkspaces" || current.snapshot.repos.length === 0;
+    toolbar.hidden = filterBox.hidden;
+    listButton.setAttribute("aria-pressed", String(viewMode === "list"));
+    treeButton.setAttribute("aria-pressed", String(viewMode === "tree"));
     const scrollTop = body.scrollTop;
     body.replaceChildren();
     switch (state) {
@@ -252,12 +325,28 @@ export function createListView(
         return;
       case "list": {
         const list = el("ul", "repo-list");
-        list.append(...visible.map(repoItem));
+        if (viewMode === "tree") {
+          const filtering = filterText.trim() !== "";
+          list.append(
+            ...buildTree(visible).map((node) => treeItem(node, filtering)),
+          );
+        } else {
+          list.append(...visible.map((repo) => repoItem(repo)));
+        }
         body.append(list);
         body.scrollTop = scrollTop;
       }
     }
   };
+
+  const setViewMode = (mode: RepoViewMode): void => {
+    viewMode = mode;
+    saveViewMode(mode);
+    renderBody();
+    body.scrollTop = 0;
+  };
+  listButton.addEventListener("click", () => setViewMode("list"));
+  treeButton.addEventListener("click", () => setViewMode("tree"));
 
   filter.addEventListener("input", () => {
     filterText = filter.value;
@@ -277,6 +366,9 @@ export function createListView(
         }
       }
       renderBody();
+    },
+    toggleViewMode() {
+      setViewMode(viewMode === "list" ? "tree" : "list");
     },
     focusFilter() {
       filter.focus();

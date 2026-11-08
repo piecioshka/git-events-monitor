@@ -405,8 +405,91 @@ button {
   transition: transform 0.15s ease;
 }
 
-.is-open .icon-chevronRight {
+.repo.is-open > .repo-row .icon-chevronRight,
+.tree-folder.is-open > .tree-folder-row .icon-chevronRight {
   transform: rotate(90deg);
+}
+
+.list-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 var(--gutter) 8px;
+}
+
+.list-toolbar[hidden] {
+  display: none;
+}
+
+.view-toggle {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.tree-children {
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+
+.tree-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px var(--gutter);
+  border: 0;
+  border-bottom: 1px solid var(--separator);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tree-folder-row:not(:disabled):hover {
+  background: var(--surface);
+}
+
+.tree-folder-row svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.tree-folder-row .icon-chevronRight {
+  transition: transform 0.15s ease;
+}
+
+.tree-folder-name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-folder-counts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tree-folder-total {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.tree-folder-errors {
+  color: var(--error-text);
 }
 
 .repo-line {

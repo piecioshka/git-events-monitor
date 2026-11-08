@@ -1,0 +1,32 @@
+export type RepoViewMode = "list" | "tree";
+
+const VIEW_KEY = "git-events-monitor:repoView";
+
+export function parseViewMode(value: string | null): RepoViewMode {
+  return value === "tree" ? "tree" : "list";
+}
+
+// Storage can be unavailable; the preference then only lasts for this session.
+export function readPreference(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writePreference(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Keep working with the in-memory value.
+  }
+}
+
+export function loadViewMode(): RepoViewMode {
+  return parseViewMode(readPreference(VIEW_KEY));
+}
+
+export function saveViewMode(mode: RepoViewMode): void {
+  writePreference(VIEW_KEY, mode);
+}

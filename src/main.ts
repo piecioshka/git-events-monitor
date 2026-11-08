@@ -276,6 +276,7 @@ async function start(root: HTMLElement): Promise<void> {
     settings: () => navigate(ready, "settings"),
     showRepos: () => navigate(ready, "list"),
     showSsh: () => navigate(ready, "ssh"),
+    toggleRepoView: () => ready.listView?.toggleViewMode(),
     escape: () => escape(ready),
   });
 }
