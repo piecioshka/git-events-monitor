@@ -1,4 +1,5 @@
-import type { AppInfo, Settings, WindowWidth } from "../api";
+import type { AppInfo, EventKind, Settings, WindowWidth } from "../api";
+import { EVENT_KINDS, kindLabels } from "../events-model";
 import { el, iconButton, selectControl } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -10,6 +11,7 @@ import {
   addWorkspaces,
   parseInterval,
   removeWorkspace,
+  setSoundMuted,
   sortWorkspaces,
 } from "../settings-model";
 
@@ -18,6 +20,7 @@ export interface SettingsViewDeps {
   appInfo: AppInfo;
   saveError: string | null;
   uninstall(): Promise<void>;
+  previewSound(kind: EventKind): void;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
 }
@@ -26,7 +29,8 @@ type ToggleKey =
   | "backgroundEnabled"
   | "notificationsEnabled"
   | "trayVisible"
-  | "launchAtLogin";
+  | "launchAtLogin"
+  | "soundsEnabled";
 
 function section(title: MessageKey, ...children: HTMLElement[]): HTMLElement {
   const box = el("section", "settings-section");
@@ -160,6 +164,43 @@ function intervalRow(deps: SettingsViewDeps): HTMLElement {
   return row;
 }
 
+function soundRow(deps: SettingsViewDeps, kind: EventKind): HTMLElement {
+  const name = t(kindLabels[kind]);
+  const row = el("label", "settings-row sound-row");
+  const preview = iconButton(
+    "sound-preview",
+    t("soundPreview", { name }),
+    icon("volume"),
+  );
+  preview.addEventListener("click", (event) => {
+    event.preventDefault();
+    deps.previewSound(kind);
+  });
+  const input = el("input", "switch");
+  input.type = "checkbox";
+  input.setAttribute("role", "switch");
+  input.checked = !deps.settings.mutedSounds.includes(kind);
+  input.disabled = !deps.settings.soundsEnabled;
+  input.addEventListener("change", () => {
+    const isMuted = !input.checked;
+    deps.save((current) => ({
+      ...current,
+      mutedSounds: setSoundMuted(current.mutedSounds, kind, isMuted),
+    }));
+  });
+  row.append(el("span", "settings-label", name), preview, input);
+  return row;
+}
+
+function soundsSection(deps: SettingsViewDeps): HTMLElement {
+  return section(
+    "sectionSounds",
+    toggleRow(deps, "soundsEnabled", "soundsEnabled"),
+    ...EVENT_KINDS.map((kind) => soundRow(deps, kind)),
+    el("p", "settings-hint", t("soundsHint")),
+  );
+}
+
 function uninstallSection(deps: SettingsViewDeps): HTMLElement {
   const actions = el("div", "uninstall-actions");
   const error = el("p", "settings-error");
@@ -243,6 +284,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       toggleRow(deps, "launchAtLogin", "launchAtLogin"),
       widthRow(deps),
     ),
+    soundsSection(deps),
     uninstallSection(deps),
     aboutSection(deps.appInfo),
   );

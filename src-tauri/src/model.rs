@@ -34,6 +34,8 @@ pub struct Settings {
     pub tray_visible: bool,
     pub launch_at_login: bool,
     pub window_width: WindowWidth,
+    pub sounds_enabled: bool,
+    pub muted_sounds: Vec<EventKind>,
 }
 
 impl Default for Settings {
@@ -46,6 +48,8 @@ impl Default for Settings {
             tray_visible: true,
             launch_at_login: true,
             window_width: WindowWidth::default(),
+            sounds_enabled: true,
+            muted_sounds: Vec::new(),
         }
     }
 }

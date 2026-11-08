@@ -3,9 +3,10 @@ use crate::discovery::{discover, FoundRepo};
 use crate::git;
 use crate::links::{event_url, notification_url};
 use crate::model::{
-    AccessError, AccessErrorKind, CommitInfo, LocalHead, PersistedState, RefMap, RepoStatus,
-    Settings, Snapshot,
+    AccessError, AccessErrorKind, CommitInfo, EventKind, LocalHead, PersistedState, RefMap,
+    RepoStatus, Settings, Snapshot,
 };
+use crate::sounds;
 use crate::ssh::{first_keys, remote_host, ssh_host_of};
 use crate::visibility;
 use std::collections::{HashMap, HashSet};
@@ -20,6 +21,8 @@ const MAX_EVENTS: usize = 50;
 pub trait Notifier: Send + Sync {
     /// `url` is the page a click on the notification opens.
     fn notify(&self, title: &str, body: &str, url: Option<&str>);
+    /// Called once per check with the sounds that check should play.
+    fn play_sounds(&self, _kinds: Vec<EventKind>) {}
 }
 
 #[derive(Debug, Default, Clone)]
@@ -252,9 +255,14 @@ impl Monitor {
         state.repos.retain(|k, _| keys.contains(k));
 
         let mut repos = Vec::new();
+        let mut occurred = Vec::new();
         for outcome in outcomes {
-            repos.push(self.apply(outcome, settings, state, notifier, now).await);
+            let status = self
+                .apply(outcome, settings, state, notifier, now, &mut occurred)
+                .await;
+            repos.push(status);
         }
+        notifier.play_sounds(sounds::selected(settings, &occurred));
         visibility::refresh(&mut repos, state, now).await;
         attach_ssh_keys(&mut repos).await;
         state.last_check_at = Some(now);
@@ -272,6 +280,7 @@ impl Monitor {
         state: &mut PersistedState,
         notifier: &dyn Notifier,
         now: i64,
+        occurred: &mut Vec<EventKind>,
     ) -> RepoStatus {
         let RepoOutcome {
             found,
@@ -296,6 +305,7 @@ impl Monitor {
                         }
                     }
                     if !new_events.is_empty() {
+                        occurred.extend(new_events.iter().map(|event| event.kind));
                         if settings.notifications_enabled {
                             let (title, body) = summarize(&found.name, &new_events);
                             let url = web_url
@@ -474,6 +484,33 @@ mod tests {
         assert!(calls[0].1.contains("new tag"), "{}", calls[0].1);
         assert_eq!(snap.repos[0].events.len(), 2);
         assert!(snap.repos[0].latest_remote.is_some());
+    }
+
+    #[derive(Default)]
+    struct SoundRecorder(Mutex<Vec<Vec<EventKind>>>);
+
+    impl Notifier for SoundRecorder {
+        fn notify(&self, _title: &str, _body: &str, _url: Option<&str>) {}
+
+        fn play_sounds(&self, kinds: Vec<EventKind>) {
+            self.0.lock().unwrap().push(kinds);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_check_plays_the_sounds_of_its_events_once() {
+        let f = Fixture::new();
+        let ws = workspace_with(&f);
+        let rec = SoundRecorder::default();
+        let mut state = PersistedState::default();
+        let s = settings_for(ws.path());
+        let m = Monitor::new();
+        m.run_cycle(&s, &mut state, &rec, T).await;
+        push_changes(&f);
+        m.run_cycle(&s, &mut state, &rec, T).await;
+        let calls = rec.0.lock().unwrap();
+        assert_eq!(calls[0], Vec::<EventKind>::new());
+        assert_eq!(calls[1], vec![EventKind::NewCommits, EventKind::NewTag]);
     }
 
     #[tokio::test]

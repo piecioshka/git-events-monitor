@@ -99,6 +99,10 @@ const en = {
   widthNarrow: "Narrow",
   widthMedium: "Medium",
   widthWide: "Wide",
+  sectionSounds: "Sounds",
+  soundsEnabled: "Play sounds",
+  soundsHint: "Each kind of event has its own sound, played once per check.",
+  soundPreview: "Play the sound of: {name}",
   sectionUninstall: "Uninstall",
   uninstallHint:
     "Removes the app with its settings, saved state and caches. Your repositories and SSH keys are not touched.",

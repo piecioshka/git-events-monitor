@@ -14,6 +14,8 @@ export interface Settings {
   trayVisible: boolean;
   launchAtLogin: boolean;
   windowWidth: WindowWidth;
+  soundsEnabled: boolean;
+  mutedSounds: EventKind[];
 }
 
 export type EventKind =
@@ -139,6 +141,7 @@ export interface Backend {
   saveSettings(settings: Settings): Promise<Settings>;
   getSnapshot(): Promise<Snapshot>;
   checkNow(): Promise<void>;
+  previewSound(kind: EventKind): Promise<void>;
   openGithubPage(url: string): Promise<void>;
   /** Fast-forward only; rejects with what git printed. */
   pullRepo(path: string): Promise<void>;
@@ -165,6 +168,7 @@ const tauriBackend: Backend = {
   saveSettings: (settings) => invoke<Settings>("save_settings", { settings }),
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   checkNow: () => invoke<void>("check_now"),
+  previewSound: (kind) => invoke<void>("preview_sound", { kind }),
   openGithubPage: (url) => invoke<void>("open_github_page", { url }),
   pullRepo: (path) => invoke<void>("pull_repo", { path }),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),

@@ -175,6 +175,7 @@ function render(app: App): void {
       appInfo: app.appInfo,
       saveError: app.saveError,
       uninstall: () => app.backend.uninstallApp(),
+      previewSound: (kind) => void app.backend.previewSound(kind),
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
     });

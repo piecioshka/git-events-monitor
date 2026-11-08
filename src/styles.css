@@ -1314,6 +1314,14 @@ button {
   font-size: 12px;
 }
 
+.sound-preview {
+  margin-left: auto;
+}
+
+.sound-row .switch:disabled {
+  opacity: 0.4;
+}
+
 .workspace-remove:hover {
   color: var(--error-text);
 }

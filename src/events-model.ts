@@ -1,5 +1,6 @@
 import type { EventKind, RepoEvent, RepoStatus } from "./api";
 import { formatDateTime } from "./format";
+import type { MessageKey } from "./i18n";
 
 export const EVENT_KINDS: readonly EventKind[] = [
   "newCommits",
@@ -10,6 +11,16 @@ export const EVENT_KINDS: readonly EventKind[] = [
   "movedTag",
   "deletedTag",
 ];
+
+export const kindLabels: Record<EventKind, MessageKey> = {
+  newCommits: "kindNewCommits",
+  forcePush: "kindForcePush",
+  newBranch: "kindNewBranch",
+  deletedBranch: "kindDeletedBranch",
+  newTag: "kindNewTag",
+  movedTag: "kindMovedTag",
+  deletedTag: "kindDeletedTag",
+};
 
 export interface FeedItem {
   repo: RepoStatus;

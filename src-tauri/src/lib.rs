@@ -5,13 +5,14 @@ pub mod git;
 pub mod links;
 pub mod model;
 pub mod monitor;
+pub mod sounds;
 pub mod ssh;
 pub mod store;
 pub mod tray;
 pub mod uninstall;
 pub mod visibility;
 
-use model::{AppInfo, PersistedState, RepoStatus, Settings, Snapshot};
+use model::{AppInfo, EventKind, PersistedState, RepoStatus, Settings, Snapshot};
 use monitor::{Monitor, Notifier};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -146,6 +147,10 @@ impl Notifier for TauriNotifier {
             notification = notification.extra(NOTIFICATION_URL_KEY, url);
         }
         let _ = notification.show();
+    }
+
+    fn play_sounds(&self, kinds: Vec<EventKind>) {
+        sounds::play(kinds);
     }
 }
 
@@ -341,6 +346,11 @@ fn repo_status(ctx: &AppCtx, path: &str) -> Option<RepoStatus> {
         .cloned()
 }
 
+#[tauri::command]
+fn preview_sound(kind: EventKind) {
+    sounds::play(vec![kind]);
+}
+
 /// A click on a notification opens the page it carries.
 fn open_page_of_clicked_notification(performed: &ActionPerformed) {
     if performed.action_id() != "tap" {
@@ -511,6 +521,7 @@ pub fn run() {
             get_app_info,
             pull_repo,
             open_github_page,
+            preview_sound,
             uninstall_app,
             check_now,
             hide_window,

@@ -336,6 +336,8 @@ export function createMockBackend(mode: string | null): Backend {
     trayVisible: true,
     launchAtLogin: true,
     windowWidth: "medium",
+    soundsEnabled: true,
+    mutedSounds: [],
   };
   let snapshot: Snapshot =
     mode === "empty" || mode === "checking"
@@ -385,6 +387,7 @@ export function createMockBackend(mode: string | null): Backend {
       });
     },
     uninstallApp: () => Promise.resolve(),
+    previewSound: () => Promise.resolve(),
     openGithubPage: async (url) => {
       window.open(url, "_blank");
     },

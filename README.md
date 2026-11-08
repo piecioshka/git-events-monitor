@@ -30,6 +30,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🔗 Every commit links to its page on GitHub _(from the repository list and the event feed)_
 - 🌳 List or folder tree, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter, a problems-only view and keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
+- 🔊 A different sound for each kind of event _(turn them all off or pick which ones you want, with a preview in Settings)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 - ↔️ Three window widths _(narrow, medium or wide, with labels next to the toolbar icons)_
 - 🧹 Clean uninstall from Settings _(removes the app and all its data, never your repositories or SSH keys)_

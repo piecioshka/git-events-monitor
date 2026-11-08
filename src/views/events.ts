@@ -1,28 +1,19 @@
-import type { EventKind, Snapshot } from "../api";
+import type { Snapshot } from "../api";
 import { el, emptyState, toggleMember } from "../dom";
 import {
   aggregateEvents,
   EVENT_KINDS,
   groupByDay,
   hideKinds,
+  kindLabels,
   type FeedItem,
 } from "../events-model";
 import { formatDateTime } from "../format";
-import { t, type MessageKey } from "../i18n";
+import { t } from "../i18n";
 import { icon } from "../icons";
 import { eventText } from "./event-text";
 import { viewHeader } from "./header";
 import { loadHiddenKinds, saveHiddenKinds } from "../list-prefs";
-
-const kindLabels: Record<EventKind, MessageKey> = {
-  newCommits: "kindNewCommits",
-  forcePush: "kindForcePush",
-  newBranch: "kindNewBranch",
-  deletedBranch: "kindDeletedBranch",
-  newTag: "kindNewTag",
-  movedTag: "kindMovedTag",
-  deletedTag: "kindDeletedTag",
-};
 
 // Survives re-renders: the view is rebuilt after every check.
 const hiddenKinds = loadHiddenKinds();

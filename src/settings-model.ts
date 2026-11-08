@@ -1,3 +1,5 @@
+import type { EventKind } from "./api";
+
 export const MIN_INTERVAL = 1;
 export const MAX_INTERVAL = 120;
 
@@ -15,6 +17,15 @@ export function addWorkspaces(
   added: readonly string[],
 ): string[] {
   return [...new Set([...current, ...added])];
+}
+
+export function setSoundMuted(
+  muted: readonly EventKind[],
+  kind: EventKind,
+  isMuted: boolean,
+): EventKind[] {
+  const others = muted.filter((other) => other !== kind);
+  return isMuted ? [...others, kind] : others;
 }
 
 /** Workspaces are always listed by name. */
