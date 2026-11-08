@@ -195,6 +195,25 @@ button {
   }
 }
 
+.topbar-label {
+  display: none;
+}
+
+/* The wide window mode has room for text next to the icons. */
+@media (min-width: 700px) {
+  .topbar .icon-button {
+    gap: 5px;
+    width: auto;
+    padding: 0 7px;
+  }
+
+  .topbar-label {
+    display: inline;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
 .topbar-actions {
   display: flex;
   flex: none;

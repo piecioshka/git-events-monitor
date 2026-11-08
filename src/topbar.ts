@@ -20,6 +20,12 @@ export interface Topbar {
   setLastCheck(parts: LastCheckParts): void;
 }
 
+/** The label is visible only in the wide window mode (see the CSS). */
+function labeled(button: HTMLButtonElement, label: string): HTMLButtonElement {
+  button.append(el("span", "topbar-label", label));
+  return button;
+}
+
 /** App icon, title, check now and the last check time on the left; home, events, SSH keys and settings on the right. */
 export function createTopbar(
   checking: boolean,
@@ -35,7 +41,10 @@ export function createTopbar(
 
   const status = el("span", "topbar-status");
   const actions = el("div", "topbar-actions");
-  const check = iconButton("check-button", t("checkNow"), icon("refresh"));
+  const check = labeled(
+    iconButton("check-button", t("checkNow"), icon("refresh")),
+    t("checkNow"),
+  );
   check.addEventListener("click", handlers.checkNow);
 
   const nav = (
@@ -45,7 +54,7 @@ export function createTopbar(
     view: TopbarView,
     onClick: () => void,
   ): HTMLButtonElement => {
-    const button = iconButton(className, label, icon(name));
+    const button = labeled(iconButton(className, label, icon(name)), label);
     button.setAttribute("aria-pressed", String(activeView === view));
     button.addEventListener("click", onClick);
     return button;
