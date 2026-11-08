@@ -53,6 +53,10 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 - groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
 - retries a fetch once, after 2 s, when it failed with the `vpn` kind.
 
+## Window
+
+The rounded corners are drawn by CSS (`.app`) on a transparent window, and a transparent window on macOS requires `macOSPrivateApi` in `tauri.conf.json` together with the `macos-private-api` feature of the `tauri` crate.
+
 ## Dev mock
 
 In a plain browser (`npm run vite:dev`) the frontend loads `src/dev-mock.ts` instead of the Tauri backend. Query parameters: `?mock=empty` (no workspaces), `?mock=checking` (before the first check). The mock is not part of production builds.

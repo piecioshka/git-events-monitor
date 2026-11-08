@@ -3,6 +3,7 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --topbar-height: 40px;
   --radius: 6px;
+  --window-radius: 12px;
   --gutter: 12px;
   color-scheme: dark;
   --event-commits: #4a9dff;
@@ -52,7 +53,7 @@ body {
 body {
   margin: 0;
   overflow: hidden;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font: 13px/1.4 var(--font);
   -webkit-font-smoothing: antialiased;
@@ -65,6 +66,9 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden;
+  border-radius: var(--window-radius);
+  background: var(--bg);
 }
 
 button {
@@ -1168,6 +1172,7 @@ button {
 }
 
 .cheatsheet::backdrop {
+  border-radius: var(--window-radius);
   background: var(--backdrop);
 }
 
