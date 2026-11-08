@@ -21,7 +21,7 @@ A macOS menu bar app that watches your local Git repositories and tells you when
 
 ## Install
 
-Download the latest `.dmg` from the Releases page, open it and drag the app to Applications.
+Build the app from source; the steps are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
