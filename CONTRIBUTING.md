@@ -29,7 +29,7 @@ Backend (`src-tauri/src/`):
 - `git.rs` - thin wrapper around the `git` binary: fetch, remote tags, current refs, latest remote commit, local HEAD with ahead/behind, untracked files, unpushed commits and the on-demand pull. Every call has a timeout and runs with a non-interactive `GIT_SSH_COMMAND` (see "How checking works").
 - `errors.rs` - classifies failed git network calls by stderr into `vpn`, `sshKey` or `other`. `monitor.rs` adds the host of the failing remote (`ssh::remote_host`: SSH host or alias, or the URL host for HTTPS), so the list says which host is unreachable.
 - `diff.rs` - compares two ref maps and turns the difference into events (new commits, force push, new or deleted branch, new, deleted or moved tag) and notification text.
-- `monitor.rs` - one check cycle: discovery, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), local reads right after each fetch, diff against the persisted state, notifications, snapshot for the UI.
+- `monitor.rs` - one check cycle: discovery minus the ignored repositories, fetch grouped by SSH host (up to 4 groups at a time, one retry of VPN-like failures), local reads right after each fetch, diff against the persisted state, notifications, snapshot for the UI.
 - `store.rs` - reads and writes `settings.json` and `state.json` atomically and sanitizes loaded settings.
 - `ssh.rs` - read-only "SSH keys" report: finds the SSH host (or `~/.ssh/config` alias) of every repository remote, resolves it with `ssh -G` (prints the config, never connects), lists agent keys with `ssh-add -l` and fingerprints identity files with `ssh-keygen -lf` on their `.pub` files. Private keys are only checked for existence, never read. Every command has a 5 s timeout. When no `IdentityFile` is configured, `ssh -G` lists ssh's built-in defaults (`~/.ssh/id_rsa`, `id_ed25519` and so on); they are marked `isDefault` and the view hides the missing ones, while a missing file the user configured stays red.
 - `ssh::first_keys` gives the repository details the key ssh offers first for each host, from the same data as the report and without connecting anywhere.
@@ -58,6 +58,12 @@ SSH runs with `BatchMode=yes` (never asks for a password or passphrase), `Connec
 - shares one SSH connection per host: `ControlMaster=auto`, `ControlPersist=60`, `ControlPath=/tmp/git-events-monitor-<uid>/%n-%r-%p`. The name uses the alias on purpose: `%C` hashes the resolved `HostName`, so two aliases of one host (two GitHub accounts) would reuse the first login and get "Repository not found". The directory is created with mode 0700 and used only when it is a real directory owned by the user and closed to others; otherwise ssh runs without sharing. It lives in `/tmp` because a Unix socket path must stay under 104 bytes (a path under `~/Library` is too long). Sockets expire 60 s after the last use;
 - groups repositories by the SSH host of their first remote (`ssh::ssh_host_of`): repositories of one host are fetched one after another, up to 4 groups run in parallel; HTTPS, local and remote-less repositories each form their own group;
 - retries a fetch once, after 2 s, when it failed with the `vpn` kind.
+
+## Ignored repositories
+
+`Settings::ignored_repos` holds full paths. `Monitor::run_cycle` removes them right after discovery, so they are never fetched, and the cleanup of undiscovered repositories drops their persisted state. Restoring one therefore starts from a new baseline, with no notifications about what happened in between.
+
+Saving the list removes the repository from the current snapshot at once and starts a check. `run_check` filters its result again, so a cycle that was already running cannot bring the repository back. A repository that is moved or renamed has a new path and shows up again.
 
 ## Links
 
@@ -111,5 +117,5 @@ It reads remotes with `git remote`, then runs `ssh -G`, `ssh-add -l` and `ssh-ke
 
 Settings and state live in `~/Library/Application Support/com.piecioshka.git-events-monitor`:
 
-- `settings.json` - workspaces, interval, switches, window size, color theme, sounds
+- `settings.json` - workspaces, ignored repositories, interval, switches, window size, color theme, sounds
 - `state.json` - last known refs, events, last fetch time and private or public status per repository
