@@ -53,7 +53,7 @@ pub fn should_show_on_click(hidden_by_blur_at: Option<Instant>, now: Instant) ->
 
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, MENU_OPEN, "Open", true, None::<&str>)?;
-    let check = MenuItem::with_id(app, MENU_CHECK_NOW, "Check now", true, None::<&str>)?;
+    let check = MenuItem::with_id(app, MENU_CHECK_NOW, "Refresh", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, MENU_SETTINGS, "Settings", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;

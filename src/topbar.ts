@@ -24,7 +24,7 @@ function labeled(button: HTMLButtonElement, label: string): HTMLButtonElement {
   return button;
 }
 
-/** App icon, title and check now on the left; home, events, SSH keys and settings on the right. */
+/** App icon, title and refresh on the left; home, events, SSH keys and settings on the right. */
 export function createTopbar(
   checking: boolean,
   activeView: TopbarView,
@@ -37,10 +37,9 @@ export function createTopbar(
   const title = el("h1", "topbar-title", t("appName"));
 
   const actions = el("div", "topbar-actions");
-  const check = labeled(
-    iconButton("check-button", t("checkNow"), icon("refresh")),
-    t("checkNow"),
-  );
+  const checkLabel = el("span", "topbar-label", t("checkNow"));
+  const check = iconButton("check-button", t("checkNow"), icon("refresh"));
+  check.append(checkLabel);
   check.addEventListener("click", handlers.checkNow);
 
   const nav = (
@@ -88,8 +87,13 @@ export function createTopbar(
   header.append(logo, title, check, actions);
 
   const setChecking = (value: boolean): void => {
+    const label = t(value ? "checking" : "checkNow");
     check.classList.toggle("is-spinning", value);
+    check.disabled = value;
     check.setAttribute("aria-busy", String(value));
+    check.setAttribute("aria-label", label);
+    check.title = label;
+    checkLabel.textContent = label;
   };
   setChecking(checking);
   return { element: header, setChecking };

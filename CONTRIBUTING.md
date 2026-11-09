@@ -46,7 +46,7 @@ Frontend (`src/`, vanilla TypeScript):
 - `main.ts` - app state, routing (`#/` repositories, `#/events` events, `#/ssh` SSH keys, `#/settings`), serialized settings saves (`save-queue.ts`), scroll restore.
 - `api.ts` - typed backend interface; real Tauri commands, or the mock in a plain browser.
 - `views/list.ts`, `views/events.ts`, `views/ssh.ts`, `views/settings.ts` - the views, with the shared title bar in `views/header.ts` and the event text in `views/event-text.ts`; `list-model.ts`, `tree-model.ts`, `events-model.ts`, `ssh-model.ts` and `settings-model.ts` hold their pure logic (`tree-model.ts` groups repositories by folder for the tree view); `list-prefs.ts` remembers the list or tree choice, the sort order and the hidden event types in `localStorage`; the SSH keys view opens from the key button in the topbar (`topbar.ts`).
-- `topbar.ts` - the top bar: app icon, title, check now and the home, events, SSH keys and settings buttons. Their text labels appear only in the wide window mode (a CSS media query).
+- `topbar.ts` - the top bar: app icon, title, refresh and the home, events, SSH keys and settings buttons. Their text labels appear only in the wide window mode (a CSS media query).
 - `i18n.ts` (UI strings, English only), `format.ts`, `shortcuts.ts`, `dom.ts`, `icons.ts` - helpers.
 
 ## How checking works
