@@ -129,6 +129,7 @@ impl Drop for CycleGuard<'_> {
             snapshot.clone()
         };
         let _ = self.app.emit(SNAPSHOT_EVENT, &snapshot);
+        tray::set_checking(self.app, false);
         if self.ctx.gate.finish() {
             spawn_check(self.app);
         }
@@ -215,6 +216,7 @@ async fn run_check(app: &AppHandle) {
         snapshot.clone()
     };
     let _ = app.emit(SNAPSHOT_EVENT, &started);
+    tray::set_checking(app, true);
 
     let settings = ctx.settings();
     let notifier = TauriNotifier;

@@ -17,6 +17,12 @@ const MENU_CHECK_NOW: &str = "check_now";
 const MENU_SETTINGS: &str = "settings";
 const MENU_QUIT: &str = "quit";
 
+const LABEL_REFRESH: &str = "Refresh";
+const LABEL_REFRESHING: &str = "Refreshing…";
+
+/// The menu item that starts a check, kept to show the running state on it.
+struct RefreshItem(MenuItem<Wry>);
+
 /// Blur events this soon after showing the window are ignored (focus flicker
 /// right after a tray click).
 pub const SHOW_GRACE: Duration = Duration::from_millis(500);
@@ -51,13 +57,36 @@ pub fn should_show_on_click(hidden_by_blur_at: Option<Instant>, now: Instant) ->
     }
 }
 
+fn refresh_label(checking: bool) -> &'static str {
+    if checking {
+        LABEL_REFRESHING
+    } else {
+        LABEL_REFRESH
+    }
+}
+
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let open = MenuItem::with_id(app, MENU_OPEN, "Open", true, None::<&str>)?;
-    let check = MenuItem::with_id(app, MENU_CHECK_NOW, "Refresh", true, None::<&str>)?;
+    let check = MenuItem::with_id(
+        app,
+        MENU_CHECK_NOW,
+        refresh_label(false),
+        true,
+        None::<&str>,
+    )?;
     let settings = MenuItem::with_id(app, MENU_SETTINGS, "Settings", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
+    app.manage(RefreshItem(check.clone()));
     Menu::with_items(app, &[&open, &check, &settings, &separator, &quit])
+}
+
+/// Shows a running check on the tray menu: new label, item disabled.
+pub fn set_checking(app: &AppHandle, checking: bool) {
+    if let Some(item) = app.try_state::<RefreshItem>() {
+        let _ = item.0.set_text(refresh_label(checking));
+        let _ = item.0.set_enabled(!checking);
+    }
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<TrayIcon> {
@@ -234,6 +263,12 @@ mod tests {
             window["height"].as_f64(),
             Some(WindowHeight::default().pixels())
         );
+    }
+
+    #[test]
+    fn refresh_label_follows_the_running_check() {
+        assert_eq!(refresh_label(false), "Refresh");
+        assert_eq!(refresh_label(true), "Refreshing…");
     }
 
     #[test]
