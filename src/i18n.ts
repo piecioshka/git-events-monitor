@@ -137,6 +137,7 @@ const en = {
   soundsHint: "The same sound for every kind of event, played once per check.",
   soundChoice: "Sound",
   soundPreview: "Play the sound",
+  soundVolume: "Volume",
   sectionUninstall: "Uninstall",
   uninstallHint:
     "Removes the app with its settings, saved state and caches. Your repositories and SSH keys are not touched.",

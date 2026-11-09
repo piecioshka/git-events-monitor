@@ -105,6 +105,8 @@ pub struct Settings {
     pub color_theme: ColorTheme,
     pub sounds_enabled: bool,
     pub notification_sound: NotificationSound,
+    /// Percent of the sound's full volume, 0-100.
+    pub sound_volume: u8,
 }
 
 impl Default for Settings {
@@ -121,6 +123,7 @@ impl Default for Settings {
             color_theme: ColorTheme::default(),
             sounds_enabled: true,
             notification_sound: NotificationSound::default(),
+            sound_volume: 100,
         }
     }
 }

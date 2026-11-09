@@ -22,7 +22,7 @@ pub trait Notifier: Send + Sync {
     /// `url` is the page a click on the notification opens.
     fn notify(&self, title: &str, body: &str, url: Option<&str>);
     /// Called at most once per check, when that check should make a sound.
-    fn play_sound(&self, _sound: NotificationSound) {}
+    fn play_sound(&self, _sound: NotificationSound, _volume: u8) {}
 }
 
 #[derive(Debug, Default, Clone)]
@@ -263,7 +263,7 @@ impl Monitor {
             repos.push(status);
         }
         if let Some(sound) = sounds::selected(settings, any_event) {
-            notifier.play_sound(sound);
+            notifier.play_sound(sound, settings.sound_volume);
         }
         visibility::refresh(&mut repos, state, now).await;
         attach_ssh_keys(&mut repos).await;
@@ -489,13 +489,13 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct SoundRecorder(Mutex<Vec<NotificationSound>>);
+    struct SoundRecorder(Mutex<Vec<(NotificationSound, u8)>>);
 
     impl Notifier for SoundRecorder {
         fn notify(&self, _title: &str, _body: &str, _url: Option<&str>) {}
 
-        fn play_sound(&self, sound: NotificationSound) {
-            self.0.lock().unwrap().push(sound);
+        fn play_sound(&self, sound: NotificationSound, volume: u8) {
+            self.0.lock().unwrap().push((sound, volume));
         }
     }
 
@@ -511,7 +511,10 @@ mod tests {
         push_changes(&f);
         m.run_cycle(&s, &mut state, &rec, T).await;
         // The first check only records the baseline, so it stays silent.
-        assert_eq!(*rec.0.lock().unwrap(), vec![NotificationSound::Glass]);
+        assert_eq!(
+            *rec.0.lock().unwrap(),
+            vec![(NotificationSound::Glass, 100)]
+        );
     }
 
     #[tokio::test]

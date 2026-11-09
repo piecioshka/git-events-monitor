@@ -34,10 +34,17 @@ pub fn selected(settings: &Settings, any_event: bool) -> Option<NotificationSoun
     (settings.sounds_enabled && any_event).then_some(settings.notification_sound)
 }
 
-/// Plays the sound without blocking the caller.
-pub fn play(sound: NotificationSound) {
+/// The value of `afplay -v`, where 1 is the file's own volume.
+fn afplay_volume(percent: u8) -> String {
+    format!("{:.2}", f32::from(percent.min(100)) / 100.0)
+}
+
+/// Plays the sound at `volume` percent without blocking the caller.
+pub fn play(sound: NotificationSound, volume: u8) {
     std::thread::spawn(move || {
         let _ = Command::new("/usr/bin/afplay")
+            .arg("-v")
+            .arg(afplay_volume(volume))
             .arg(sound_path(sound))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -99,5 +106,18 @@ mod tests {
         let settings: Settings = serde_json::from_str(old).unwrap();
         assert!(!settings.sounds_enabled);
         assert_eq!(settings.notification_sound, NotificationSound::Glass);
+        assert_eq!(settings.sound_volume, 100);
+    }
+
+    #[test]
+    fn volume_percent_maps_to_the_afplay_scale() {
+        assert_eq!(afplay_volume(0), "0.00");
+        assert_eq!(afplay_volume(55), "0.55");
+        assert_eq!(afplay_volume(100), "1.00");
+    }
+
+    #[test]
+    fn volume_above_the_maximum_is_capped() {
+        assert_eq!(afplay_volume(200), "1.00");
     }
 }

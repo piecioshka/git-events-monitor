@@ -43,6 +43,8 @@ export interface Settings {
   colorTheme: ColorTheme;
   soundsEnabled: boolean;
   notificationSound: NotificationSound;
+  /** Percent of the sound's full volume, 0-100. */
+  soundVolume: number;
 }
 
 export type NotificationSound =
@@ -184,7 +186,7 @@ export interface Backend {
   saveSettings(settings: Settings): Promise<Settings>;
   getSnapshot(): Promise<Snapshot>;
   checkNow(): Promise<void>;
-  previewSound(sound: NotificationSound): Promise<void>;
+  previewSound(sound: NotificationSound, volume: number): Promise<void>;
   openGithubPage(url: string): Promise<void>;
   /** Fast-forward only; rejects with what git printed. */
   pullRepo(path: string): Promise<void>;
@@ -213,7 +215,8 @@ const tauriBackend: Backend = {
   saveSettings: (settings) => invoke<Settings>("save_settings", { settings }),
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   checkNow: () => invoke<void>("check_now"),
-  previewSound: (sound) => invoke<void>("preview_sound", { sound }),
+  previewSound: (sound, volume) =>
+    invoke<void>("preview_sound", { sound, volume }),
   openGithubPage: (url) => invoke<void>("open_github_page", { url }),
   pullRepo: (path) => invoke<void>("pull_repo", { path }),
   pushRepo: (path) => invoke<void>("push_repo", { path }),

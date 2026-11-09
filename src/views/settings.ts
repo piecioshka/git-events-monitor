@@ -26,7 +26,7 @@ export interface SettingsViewDeps {
   appInfo: AppInfo;
   saveError: string | null;
   uninstall(): Promise<void>;
-  previewSound(sound: NotificationSound): void;
+  previewSound(sound: NotificationSound, volume: number): void;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
 }
@@ -224,7 +224,7 @@ function soundRow(deps: SettingsViewDeps): HTMLElement {
     NOTIFICATION_SOUNDS,
     deps.settings.notificationSound,
     (notificationSound) => {
-      deps.previewSound(notificationSound);
+      deps.previewSound(notificationSound, deps.settings.soundVolume);
       deps.save((current) => ({ ...current, notificationSound }));
     },
   );
@@ -236,9 +236,34 @@ function soundRow(deps: SettingsViewDeps): HTMLElement {
   );
   preview.addEventListener("click", (event) => {
     event.preventDefault();
-    deps.previewSound(deps.settings.notificationSound);
+    deps.previewSound(
+      deps.settings.notificationSound,
+      deps.settings.soundVolume,
+    );
   });
   row.append(el("span", "settings-label", t("soundChoice")), preview, select);
+  return row;
+}
+
+function volumeRow(deps: SettingsViewDeps): HTMLElement {
+  const row = el("label", "settings-row sound-row");
+  const input = el("input", "volume-slider");
+  input.type = "range";
+  input.min = "0";
+  input.max = "100";
+  input.step = "5";
+  input.value = String(deps.settings.soundVolume);
+  input.disabled = !deps.settings.soundsEnabled;
+  const value = el("span", "volume-value", `${input.value}%`);
+  input.addEventListener("input", () => {
+    value.textContent = `${input.value}%`;
+  });
+  input.addEventListener("change", () => {
+    const soundVolume = Number(input.value);
+    deps.previewSound(deps.settings.notificationSound, soundVolume);
+    deps.save((current) => ({ ...current, soundVolume }));
+  });
+  row.append(el("span", "settings-label", t("soundVolume")), input, value);
   return row;
 }
 
@@ -247,6 +272,7 @@ function soundsSection(deps: SettingsViewDeps): HTMLElement {
     "sectionSounds",
     toggleRow(deps, "soundsEnabled", "soundsEnabled"),
     soundRow(deps),
+    volumeRow(deps),
     el("p", "settings-hint", t("soundsHint")),
   );
 }

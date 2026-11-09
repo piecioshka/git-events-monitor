@@ -175,17 +175,24 @@ function render(app: App): void {
   app.listView = null;
   let view: HTMLElement;
   if (route === "settings") {
+    // Saving re-renders the view; arrow keys must keep moving the same slider.
+    const sliderFocused =
+      document.activeElement?.classList.contains("volume-slider") ?? false;
     view = createSettingsView({
       settings: app.settings,
       appInfo: app.appInfo,
       saveError: app.saveError,
       uninstall: () => app.backend.uninstallApp(),
-      previewSound: (sound) => void app.backend.previewSound(sound),
+      previewSound: (sound, volume) =>
+        void app.backend.previewSound(sound, volume),
       save: (update) => void save(app, update),
       pickFolders: () => app.backend.pickFolders(),
     });
     app.root.replaceChildren(app.topbar.element, view);
     restoreScroll(app.root, offsets, previousRoute, route);
+    if (sliderFocused) {
+      view.querySelector<HTMLElement>(".volume-slider")?.focus();
+    }
     return;
   }
   if (route === "ssh") {

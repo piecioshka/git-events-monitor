@@ -149,8 +149,8 @@ impl Notifier for TauriNotifier {
         );
     }
 
-    fn play_sound(&self, sound: NotificationSound) {
-        sounds::play(sound);
+    fn play_sound(&self, sound: NotificationSound, volume: u8) {
+        sounds::play(sound, volume);
     }
 }
 
@@ -347,8 +347,8 @@ fn repo_status(ctx: &AppCtx, path: &str) -> Option<RepoStatus> {
 }
 
 #[tauri::command]
-fn preview_sound(sound: NotificationSound) {
-    sounds::play(sound);
+fn preview_sound(sound: NotificationSound, volume: u8) {
+    sounds::play(sound, volume);
 }
 
 /// Opens a GitHub page in the default browser. Other addresses are refused.

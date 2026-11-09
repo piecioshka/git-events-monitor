@@ -36,7 +36,7 @@ Backend (`src-tauri/src/`):
 - `links.rs` - GitHub pages of events and the page a notification opens.
 - `notifications.rs` - macOS notifications that report a click.
 - `visibility.rs` - private or public, and the web page of GitHub remotes (see "Private label").
-- `sounds.rs` - the macOS system sound chosen in Settings, played with `afplay`; one check plays it once, whatever the kinds of events.
+- `sounds.rs` - the macOS system sound chosen in Settings, played with `afplay` at the chosen volume; one check plays it once, whatever the kinds of events.
 - `tray.rs` - menu bar icon, its menu, the popover window position and its width mode.
 - `uninstall.rs` - the list of files the app leaves on the disk and their removal (see "Uninstall").
 - `lib.rs` - Tauri setup: commands, timer, single instance, autostart, snapshot events.

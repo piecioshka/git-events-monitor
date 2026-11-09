@@ -1723,8 +1723,23 @@ button {
   margin-left: auto;
 }
 
-.sound-row .select:disabled {
+.sound-row .select:disabled,
+.volume-slider:disabled {
   opacity: 0.4;
+}
+
+.volume-slider {
+  width: 140px;
+  margin: 0 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.volume-value {
+  flex: none;
+  width: 40px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .workspace-remove:hover {
