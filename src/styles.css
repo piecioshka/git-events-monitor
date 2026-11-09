@@ -962,10 +962,24 @@ button {
   gap: 2px;
 }
 
+/* One level equals the chevron and its gap, so a child starts under the folder icon. */
 .tree-children {
   margin: 0;
-  padding: 0 0 0 14px;
+  padding: 0 0 0 20px;
   list-style: none;
+}
+
+/* The dot takes the width of the folder icon, which puts the name under the folder name. */
+.tree-children .status-dot {
+  margin: 0 3px;
+}
+
+.tree-children .repo-line {
+  padding-left: 20px;
+}
+
+.tree-children .repo-details {
+  padding-left: calc(var(--gutter) + 20px);
 }
 
 .tree-folder-row {
