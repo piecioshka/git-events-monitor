@@ -8,6 +8,7 @@ import {
 } from "./api";
 import { installShortcuts } from "./shortcuts";
 import { createSaveQueue, type SaveQueue } from "./save-queue";
+import { ignoreRepo } from "./settings-model";
 import { createTopbar, type Topbar } from "./topbar";
 import { createListView, type ListView } from "./views/list";
 import { createEventsView } from "./views/events";
@@ -206,6 +207,11 @@ function render(app: App): void {
         action === "pull"
           ? app.backend.pullRepo(path)
           : app.backend.pushRepo(path),
+      ignoreRepo: (path) =>
+        void save(app, (current) => ({
+          ...current,
+          ignoredRepos: ignoreRepo(current.ignoredRepos, path),
+        })),
     });
     view = app.listView.element;
   }

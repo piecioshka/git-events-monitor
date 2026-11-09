@@ -33,6 +33,8 @@ export type WindowWidth = "narrow" | "medium" | "wide";
 
 export interface Settings {
   workspaces: string[];
+  /** Full paths of repositories that are never checked or listed. */
+  ignoredRepos: string[];
   intervalMinutes: number;
   backgroundEnabled: boolean;
   notificationsEnabled: boolean;

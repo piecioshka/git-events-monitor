@@ -9,11 +9,13 @@ const SETTINGS_FILE: &str = "settings.json";
 const STATE_FILE: &str = "state.json";
 
 impl Settings {
-    /// Clamps the interval to 1..=120 minutes and removes duplicate workspaces.
+    /// Clamps the interval to 1..=120 minutes and removes duplicate paths.
     pub fn sanitized(mut self) -> Self {
         self.interval_minutes = self.interval_minutes.clamp(1, 120);
         let mut seen = HashSet::new();
         self.workspaces.retain(|w| seen.insert(w.clone()));
+        seen.clear();
+        self.ignored_repos.retain(|r| seen.insert(r.clone()));
         self
     }
 }

@@ -1123,6 +1123,13 @@ button {
   white-space: pre-wrap;
 }
 
+.repo-ignore {
+  height: 26px;
+  margin-top: 8px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 .details-heading {
   margin: 10px 0 4px;
   color: var(--muted);

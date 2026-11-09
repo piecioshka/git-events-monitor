@@ -247,7 +247,8 @@ impl Monitor {
         fetch_timeout: Duration,
     ) -> Snapshot {
         let now = now_secs();
-        let found = discover(&settings.workspaces);
+        let mut found = discover(&settings.workspaces);
+        found.retain(|repo| !settings.ignored_repos.contains(&path_key(repo)));
         let outcomes = check_all(&found, fetch_timeout).await;
 
         // Drop state for repos that are no longer discovered.
@@ -587,6 +588,31 @@ mod tests {
         let key = &snap.repos[0].path;
         assert_eq!(state.repos[key].refs, before.repos[key].refs);
         assert_eq!(state.repos[key].events, before.repos[key].events);
+    }
+
+    #[tokio::test]
+    async fn ignored_repo_is_skipped_and_comes_back_without_a_backlog() {
+        let f = Fixture::new();
+        let ws = workspace_with(&f);
+        let rec = Recorder::default();
+        let mut state = PersistedState::default();
+        let watching = settings_for(ws.path());
+        let ignoring = Settings {
+            ignored_repos: vec![ws.path().join("repo").to_string_lossy().into_owned()],
+            ..watching.clone()
+        };
+        let m = Monitor::new();
+        m.run_cycle(&watching, &mut state, &rec, T).await;
+
+        push_changes(&f);
+        let snap = m.run_cycle(&ignoring, &mut state, &rec, T).await;
+        assert!(snap.repos.is_empty());
+        assert!(state.repos.is_empty());
+
+        let snap = m.run_cycle(&watching, &mut state, &rec, T).await;
+        assert_eq!(snap.repos.len(), 1);
+        assert!(snap.repos[0].events.is_empty());
+        assert!(rec.0.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

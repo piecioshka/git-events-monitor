@@ -166,6 +166,7 @@ pub fn timer_interval(settings: &Settings) -> Option<Duration> {
 struct SettingsChanges {
     timer: bool,
     workspaces: bool,
+    ignored_repos: bool,
     autostart: bool,
     tray_visible: bool,
     window_size: bool,
@@ -176,6 +177,7 @@ fn settings_changes(old: &Settings, new: &Settings) -> SettingsChanges {
         timer: old.interval_minutes != new.interval_minutes
             || old.background_enabled != new.background_enabled,
         workspaces: old.workspaces != new.workspaces,
+        ignored_repos: old.ignored_repos != new.ignored_repos,
         autostart: old.launch_at_login != new.launch_at_login,
         tray_visible: old.tray_visible != new.tray_visible,
         window_size: old.window_width != new.window_width || old.window_height != new.window_height,
@@ -204,6 +206,10 @@ fn sync_autostart(app: &AppHandle, enabled: bool) {
     }
 }
 
+fn drop_ignored(snapshot: &mut Snapshot, ignored: &[String]) {
+    snapshot.repos.retain(|repo| !ignored.contains(&repo.path));
+}
+
 async fn run_check(app: &AppHandle) {
     let ctx = app.state::<AppCtx>();
     if !ctx.gate.try_start() {
@@ -220,7 +226,7 @@ async fn run_check(app: &AppHandle) {
 
     let settings = ctx.settings();
     let notifier = TauriNotifier;
-    let snapshot = {
+    let mut snapshot = {
         let mut state = ctx.state.lock().await;
         let snapshot = Monitor::new()
             .run_cycle(&settings, &mut state, &notifier, FETCH_TIMEOUT)
@@ -230,6 +236,8 @@ async fn run_check(app: &AppHandle) {
         }
         snapshot
     };
+    // A repository ignored while this cycle ran must not reappear.
+    drop_ignored(&mut snapshot, &ctx.settings().ignored_repos);
     *lock(&ctx.snapshot) = snapshot;
     refresh_tooltip(app);
     // `_guard` drops here: emits the final snapshot, then releases the gate.
@@ -305,7 +313,17 @@ fn save_settings(
     if changes.timer {
         restart_timer(&app);
     }
-    if changes.workspaces {
+    if changes.ignored_repos {
+        // The next check can take a while; the repository disappears right away.
+        let pruned = {
+            let mut snapshot = lock(&ctx.snapshot);
+            drop_ignored(&mut snapshot, &new.ignored_repos);
+            snapshot.clone()
+        };
+        let _ = app.emit(SNAPSHOT_EVENT, &pruned);
+        refresh_tooltip(&app);
+    }
+    if changes.workspaces || changes.ignored_repos {
         spawn_check(&app);
     }
     Ok(new)
@@ -607,11 +625,17 @@ mod tests {
             SettingsChanges {
                 timer: true,
                 workspaces: true,
+                ignored_repos: false,
                 autostart: true,
                 tray_visible: false,
                 window_size: false,
             }
         );
+        let ignoring = Settings {
+            ignored_repos: vec!["/w/r".into()],
+            ..Settings::default()
+        };
+        assert!(settings_changes(&old, &ignoring).ignored_repos);
         let wider = Settings {
             window_width: model::WindowWidth::Wide,
             ..Settings::default()

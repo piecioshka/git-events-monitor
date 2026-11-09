@@ -95,6 +95,8 @@ pub enum NotificationSound {
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub workspaces: Vec<String>,
+    /// Full paths of repositories that are never checked or listed.
+    pub ignored_repos: Vec<String>,
     pub interval_minutes: u32,
     pub background_enabled: bool,
     pub notifications_enabled: bool,
@@ -113,6 +115,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             workspaces: Vec::new(),
+            ignored_repos: Vec::new(),
             interval_minutes: 5,
             background_enabled: true,
             notifications_enabled: true,

@@ -330,6 +330,7 @@ export function createMockBackend(mode: string | null): Backend {
   let settings: Settings = {
     workspaces:
       mode === "empty" ? [] : ["/Users/dev/projects", "/Users/dev/work"],
+    ignoredRepos: [],
     intervalMinutes: 5,
     backgroundEnabled: true,
     notificationsEnabled: true,
@@ -347,6 +348,12 @@ export function createMockBackend(mode: string | null): Backend {
       ? { repos: [], lastCheckAt: null, checking: mode === "checking" }
       : { repos: sampleRepos, lastCheckAt: now - 120, checking: false };
   const snapshotListeners = new Set<Listener<Snapshot>>();
+  const visibleRepos = (): RepoStatus[] =>
+    settings.workspaces.length === 0
+      ? []
+      : sampleRepos.filter(
+          (repo) => !settings.ignoredRepos.includes(repo.path),
+        );
 
   const emit = (next: Snapshot): void => {
     snapshot = next;
@@ -356,20 +363,24 @@ export function createMockBackend(mode: string | null): Backend {
   return {
     getSettings: async () => settings,
     async saveSettings(next) {
+      const ignoredChanged =
+        next.ignoredRepos.join() !== settings.ignoredRepos.join();
       settings = {
         ...next,
         intervalMinutes: Math.min(120, Math.max(1, next.intervalMinutes)),
         workspaces: [...new Set(next.workspaces)],
       };
+      if (ignoredChanged) {
+        emit({ ...snapshot, repos: visibleRepos() });
+      }
       return settings;
     },
     getSnapshot: async () => snapshot,
     async checkNow() {
       emit({ ...snapshot, checking: true });
       window.setTimeout(() => {
-        const repos = settings.workspaces.length === 0 ? [] : sampleRepos;
         emit({
-          repos,
+          repos: visibleRepos(),
           lastCheckAt: Math.floor(Date.now() / 1000),
           checking: false,
         });

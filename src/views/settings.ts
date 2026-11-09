@@ -18,6 +18,7 @@ import {
   addWorkspaces,
   parseInterval,
   removeWorkspace,
+  restoreRepo,
   sortWorkspaces,
 } from "../settings-model";
 
@@ -185,6 +186,34 @@ function workspacesSection(deps: SettingsViewDeps): HTMLElement {
     : section("sectionWorkspaces", hint, add);
 }
 
+/** Empty when nothing is ignored, so the section does not show at all. */
+function ignoredReposSections(deps: SettingsViewDeps): HTMLElement[] {
+  if (deps.settings.ignoredRepos.length === 0) {
+    return [];
+  }
+  const list = el("ul", "workspace-list");
+  for (const path of sortWorkspaces(deps.settings.ignoredRepos)) {
+    const item = el("li", "workspace-item");
+    const text = el("span", "workspace-path", path);
+    text.title = path;
+    const restore = el("button", "button", t("restoreRepo"));
+    restore.type = "button";
+    restore.setAttribute("aria-label", t("restoreRepoLabel", { path }));
+    restore.addEventListener("click", () => {
+      deps.save((current) => ({
+        ...current,
+        ignoredRepos: restoreRepo(current.ignoredRepos, path),
+      }));
+    });
+    const actions = el("div", "workspace-confirm");
+    actions.append(restore);
+    item.append(text, actions);
+    list.append(item);
+  }
+  const hint = el("p", "settings-hint", t("ignoredReposHint"));
+  return [section("sectionIgnoredRepos", hint, list)];
+}
+
 function intervalRow(deps: SettingsViewDeps): HTMLElement {
   const row = el("div", "settings-row interval-row");
   const label = el("label", "interval-label");
@@ -347,6 +376,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
   }
   body.append(
     workspacesSection(deps),
+    ...ignoredReposSections(deps),
     section(
       "sectionChecking",
       toggleRow(deps, "backgroundEnabled", "backgroundEnabled"),

@@ -46,6 +46,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🌳 List or folder tree with collapse all, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter, problems-only and unsynced-only views, keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
 - 🔊 A sound when something changes _(pick one from the list, set its volume, preview it in Settings, or turn it off)_
+- 🙈 Ignore a repository you do not work on _(no checks, no list entry, no notifications; restore it in Settings)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 - 🎨 21 color themes _(Darcula, the whole Monokai Pro family with its two light variants, Nord, Dracula, One Dark, Gruvbox, Solarized, Tokyo Night, Catppuccin and five of its own)_
 - ↔️ Three window widths and three heights _(the wide mode adds labels next to the toolbar icons)_

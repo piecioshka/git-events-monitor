@@ -53,6 +53,7 @@ export type GitAction = "pull" | "push";
 export interface ListViewHandlers {
   addWorkspace(): void;
   runGitAction(action: GitAction, path: string): Promise<void>;
+  ignoreRepo(path: string): void;
 }
 
 export interface ListView {
@@ -211,6 +212,15 @@ function detailRow(
   );
 }
 
+function ignoreButton(repo: RepoStatus): HTMLElement {
+  const button = el("button", "button repo-ignore");
+  button.type = "button";
+  button.dataset.path = repo.path;
+  button.title = t("ignoreRepoTitle");
+  button.append(icon("eyeOff"), t("ignoreRepo"));
+  return button;
+}
+
 function details(repo: RepoStatus): HTMLElement {
   const box = el("div", "repo-details");
   const list = el("dl", "details-list");
@@ -229,7 +239,11 @@ function details(repo: RepoStatus): HTMLElement {
   if (repo.error !== null) {
     detailRow(list, t("detailsError"), repo.error.message, "is-error is-pre");
   }
-  box.append(list, el("p", "details-heading", t("detailsEvents")));
+  box.append(
+    list,
+    ignoreButton(repo),
+    el("p", "details-heading", t("detailsEvents")),
+  );
   if (repo.events.length === 0) {
     box.append(el("p", "details-empty", t("detailsNoEvents")));
     return box;
@@ -551,6 +565,11 @@ export function createListView(
   // One listener for all rows; they are rebuilt with every snapshot.
   body.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    const ignore = target?.closest<HTMLButtonElement>(".repo-ignore");
+    if (ignore?.dataset.path !== undefined) {
+      handlers.ignoreRepo(ignore.dataset.path);
+      return;
+    }
     const button = target?.closest<HTMLButtonElement>(".repo-action");
     const action = GIT_ACTIONS.find((a) => a === button?.dataset.action);
     const path = button?.dataset.path;

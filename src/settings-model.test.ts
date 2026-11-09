@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   addWorkspaces,
+  ignoreRepo,
   parseInterval,
   removeWorkspace,
+  restoreRepo,
   sortWorkspaces,
 } from "./settings-model";
 
@@ -35,6 +37,17 @@ describe("workspaces", () => {
 
   it("removes a folder", () => {
     expect(removeWorkspace(["/a", "/b"], "/a")).toEqual(["/b"]);
+  });
+});
+
+describe("ignored repositories", () => {
+  it("adds a repository once", () => {
+    expect(ignoreRepo(["/a"], "/b")).toEqual(["/a", "/b"]);
+    expect(ignoreRepo(["/a"], "/a")).toEqual(["/a"]);
+  });
+
+  it("restores only the given repository", () => {
+    expect(restoreRepo(["/a", "/b"], "/a")).toEqual(["/b"]);
   });
 });
 

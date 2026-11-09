@@ -51,3 +51,14 @@ export function removeWorkspace(
 ): string[] {
   return current.filter((workspace) => workspace !== path);
 }
+
+export function ignoreRepo(ignored: readonly string[], path: string): string[] {
+  return [...new Set([...ignored, path])];
+}
+
+export function restoreRepo(
+  ignored: readonly string[],
+  path: string,
+): string[] {
+  return ignored.filter((repo) => repo !== path);
+}
