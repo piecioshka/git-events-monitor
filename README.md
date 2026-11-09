@@ -45,7 +45,7 @@ In the background it only fetches, so your working trees and local branches stay
 - 🔗 Commits, tags, branches and repositories link to their pages on GitHub _(from the repository list, the event feed and the details)_
 - 🌳 List or folder tree with collapse all, sorted your way _(newest commit, repo name, or most commits to pull)_
 - 🔎 Instant filter, problems-only and unsynced-only views, keyboard shortcuts _(`⌘K` or `/` to search, `?` for the cheat sheet)_
-- 🔊 A different sound for each kind of event _(turn them all off or pick which ones you want, with a preview in Settings)_
+- 🔊 A sound when something changes _(pick one from the list, with a preview in Settings, or turn it off)_
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 - 🎨 21 color themes _(Darcula, the whole Monokai Pro family with its two light variants, Nord, Dracula, One Dark, Gruvbox, Solarized, Tokyo Night, Catppuccin and five of its own)_
 - ↔️ Three window widths and three heights _(the wide mode adds labels next to the toolbar icons)_

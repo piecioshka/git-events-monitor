@@ -42,8 +42,24 @@ export interface Settings {
   windowHeight: WindowHeight;
   colorTheme: ColorTheme;
   soundsEnabled: boolean;
-  mutedSounds: EventKind[];
+  notificationSound: NotificationSound;
 }
+
+export type NotificationSound =
+  | "basso"
+  | "blow"
+  | "bottle"
+  | "frog"
+  | "funk"
+  | "glass"
+  | "hero"
+  | "morse"
+  | "ping"
+  | "pop"
+  | "purr"
+  | "sosumi"
+  | "submarine"
+  | "tink";
 
 export type EventKind =
   | "newCommits"
@@ -168,7 +184,7 @@ export interface Backend {
   saveSettings(settings: Settings): Promise<Settings>;
   getSnapshot(): Promise<Snapshot>;
   checkNow(): Promise<void>;
-  previewSound(kind: EventKind): Promise<void>;
+  previewSound(sound: NotificationSound): Promise<void>;
   openGithubPage(url: string): Promise<void>;
   /** Fast-forward only; rejects with what git printed. */
   pullRepo(path: string): Promise<void>;
@@ -197,7 +213,7 @@ const tauriBackend: Backend = {
   saveSettings: (settings) => invoke<Settings>("save_settings", { settings }),
   getSnapshot: () => invoke<Snapshot>("get_snapshot"),
   checkNow: () => invoke<void>("check_now"),
-  previewSound: (kind) => invoke<void>("preview_sound", { kind }),
+  previewSound: (sound) => invoke<void>("preview_sound", { sound }),
   openGithubPage: (url) => invoke<void>("open_github_page", { url }),
   pullRepo: (path) => invoke<void>("pull_repo", { path }),
   pushRepo: (path) => invoke<void>("push_repo", { path }),

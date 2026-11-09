@@ -71,6 +71,26 @@ pub enum ColorTheme {
     TokyoNight,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NotificationSound {
+    Basso,
+    Blow,
+    Bottle,
+    Frog,
+    Funk,
+    #[default]
+    Glass,
+    Hero,
+    Morse,
+    Ping,
+    Pop,
+    Purr,
+    Sosumi,
+    Submarine,
+    Tink,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -84,7 +104,7 @@ pub struct Settings {
     pub window_height: WindowHeight,
     pub color_theme: ColorTheme,
     pub sounds_enabled: bool,
-    pub muted_sounds: Vec<EventKind>,
+    pub notification_sound: NotificationSound,
 }
 
 impl Default for Settings {
@@ -100,7 +120,7 @@ impl Default for Settings {
             window_height: WindowHeight::default(),
             color_theme: ColorTheme::default(),
             sounds_enabled: true,
-            muted_sounds: Vec::new(),
+            notification_sound: NotificationSound::default(),
         }
     }
 }

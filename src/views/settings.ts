@@ -1,12 +1,11 @@
 import type {
   AppInfo,
   ColorTheme,
-  EventKind,
+  NotificationSound,
   Settings,
   WindowHeight,
   WindowWidth,
 } from "../api";
-import { EVENT_KINDS, kindLabels } from "../events-model";
 import { el, iconButton, selectControl } from "../dom";
 import { formatBuild, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
@@ -15,10 +14,10 @@ import { viewHeader } from "./header";
 import {
   MAX_INTERVAL,
   MIN_INTERVAL,
+  NOTIFICATION_SOUNDS,
   addWorkspaces,
   parseInterval,
   removeWorkspace,
-  setSoundMuted,
   sortWorkspaces,
 } from "../settings-model";
 
@@ -27,7 +26,7 @@ export interface SettingsViewDeps {
   appInfo: AppInfo;
   saveError: string | null;
   uninstall(): Promise<void>;
-  previewSound(kind: EventKind): void;
+  previewSound(sound: NotificationSound): void;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
 }
@@ -219,31 +218,27 @@ function intervalRow(deps: SettingsViewDeps): HTMLElement {
   return row;
 }
 
-function soundRow(deps: SettingsViewDeps, kind: EventKind): HTMLElement {
-  const name = t(kindLabels[kind]);
+function soundRow(deps: SettingsViewDeps): HTMLElement {
   const row = el("label", "settings-row sound-row");
+  const select = selectControl(
+    NOTIFICATION_SOUNDS,
+    deps.settings.notificationSound,
+    (notificationSound) => {
+      deps.previewSound(notificationSound);
+      deps.save((current) => ({ ...current, notificationSound }));
+    },
+  );
+  select.disabled = !deps.settings.soundsEnabled;
   const preview = iconButton(
     "sound-preview",
-    t("soundPreview", { name }),
+    t("soundPreview"),
     icon("volume"),
   );
   preview.addEventListener("click", (event) => {
     event.preventDefault();
-    deps.previewSound(kind);
+    deps.previewSound(deps.settings.notificationSound);
   });
-  const input = el("input", "switch");
-  input.type = "checkbox";
-  input.setAttribute("role", "switch");
-  input.checked = !deps.settings.mutedSounds.includes(kind);
-  input.disabled = !deps.settings.soundsEnabled;
-  input.addEventListener("change", () => {
-    const isMuted = !input.checked;
-    deps.save((current) => ({
-      ...current,
-      mutedSounds: setSoundMuted(current.mutedSounds, kind, isMuted),
-    }));
-  });
-  row.append(el("span", "settings-label", name), preview, input);
+  row.append(el("span", "settings-label", t("soundChoice")), preview, select);
   return row;
 }
 
@@ -251,7 +246,7 @@ function soundsSection(deps: SettingsViewDeps): HTMLElement {
   return section(
     "sectionSounds",
     toggleRow(deps, "soundsEnabled", "soundsEnabled"),
-    ...EVENT_KINDS.map((kind) => soundRow(deps, kind)),
+    soundRow(deps),
     el("p", "settings-hint", t("soundsHint")),
   );
 }

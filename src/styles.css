@@ -1709,7 +1709,7 @@ button {
   margin-left: auto;
 }
 
-.sound-row .switch:disabled {
+.sound-row .select:disabled {
   opacity: 0.4;
 }
 

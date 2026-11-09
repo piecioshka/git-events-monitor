@@ -1,7 +1,28 @@
-import type { EventKind } from "./api";
+import type { NotificationSound } from "./api";
 
 export const MIN_INTERVAL = 1;
 export const MAX_INTERVAL = 120;
+
+/** macOS system sounds; the names are the same in every language. */
+export const NOTIFICATION_SOUNDS: ReadonlyArray<{
+  value: NotificationSound;
+  label: string;
+}> = [
+  { value: "basso", label: "Basso" },
+  { value: "blow", label: "Blow" },
+  { value: "bottle", label: "Bottle" },
+  { value: "frog", label: "Frog" },
+  { value: "funk", label: "Funk" },
+  { value: "glass", label: "Glass" },
+  { value: "hero", label: "Hero" },
+  { value: "morse", label: "Morse" },
+  { value: "ping", label: "Ping" },
+  { value: "pop", label: "Pop" },
+  { value: "purr", label: "Purr" },
+  { value: "sosumi", label: "Sosumi" },
+  { value: "submarine", label: "Submarine" },
+  { value: "tink", label: "Tink" },
+];
 
 /** Whole minutes clamped to 1-120; `null` for anything that is not a whole number. */
 export function parseInterval(raw: string): number | null {
@@ -17,15 +38,6 @@ export function addWorkspaces(
   added: readonly string[],
 ): string[] {
   return [...new Set([...current, ...added])];
-}
-
-export function setSoundMuted(
-  muted: readonly EventKind[],
-  kind: EventKind,
-  isMuted: boolean,
-): EventKind[] {
-  const others = muted.filter((other) => other !== kind);
-  return isMuted ? [...others, kind] : others;
 }
 
 /** Workspaces are always listed by name. */

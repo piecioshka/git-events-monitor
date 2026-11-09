@@ -3,7 +3,6 @@ import {
   addWorkspaces,
   parseInterval,
   removeWorkspace,
-  setSoundMuted,
   sortWorkspaces,
 } from "./settings-model";
 
@@ -44,18 +43,5 @@ describe("sortWorkspaces", () => {
     const input = ["/z", "/a/b", "/a"];
     expect(sortWorkspaces(input)).toEqual(["/a", "/a/b", "/z"]);
     expect(input).toEqual(["/z", "/a/b", "/a"]);
-  });
-});
-
-describe("setSoundMuted", () => {
-  it("mutes and unmutes one kind without duplicates", () => {
-    expect(setSoundMuted(["newTag"], "forcePush", true)).toEqual([
-      "newTag",
-      "forcePush",
-    ]);
-    expect(setSoundMuted(["newTag"], "newTag", true)).toEqual(["newTag"]);
-    expect(setSoundMuted(["newTag", "forcePush"], "newTag", false)).toEqual([
-      "forcePush",
-    ]);
   });
 });

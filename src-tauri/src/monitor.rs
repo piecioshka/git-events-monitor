@@ -3,7 +3,7 @@ use crate::discovery::{discover, FoundRepo};
 use crate::git;
 use crate::links::{event_url, notification_url};
 use crate::model::{
-    AccessError, AccessErrorKind, CommitInfo, EventKind, LocalHead, PersistedState, RefMap,
+    AccessError, AccessErrorKind, CommitInfo, LocalHead, NotificationSound, PersistedState, RefMap,
     RepoStatus, Settings, Snapshot,
 };
 use crate::sounds;
@@ -21,8 +21,8 @@ const MAX_EVENTS: usize = 50;
 pub trait Notifier: Send + Sync {
     /// `url` is the page a click on the notification opens.
     fn notify(&self, title: &str, body: &str, url: Option<&str>);
-    /// Called once per check with the sounds that check should play.
-    fn play_sounds(&self, _kinds: Vec<EventKind>) {}
+    /// Called at most once per check, when that check should make a sound.
+    fn play_sound(&self, _sound: NotificationSound) {}
 }
 
 #[derive(Debug, Default, Clone)]
@@ -255,14 +255,16 @@ impl Monitor {
         state.repos.retain(|k, _| keys.contains(k));
 
         let mut repos = Vec::new();
-        let mut occurred = Vec::new();
+        let mut any_event = false;
         for outcome in outcomes {
             let status = self
-                .apply(outcome, settings, state, notifier, now, &mut occurred)
+                .apply(outcome, settings, state, notifier, now, &mut any_event)
                 .await;
             repos.push(status);
         }
-        notifier.play_sounds(sounds::selected(settings, &occurred));
+        if let Some(sound) = sounds::selected(settings, any_event) {
+            notifier.play_sound(sound);
+        }
         visibility::refresh(&mut repos, state, now).await;
         attach_ssh_keys(&mut repos).await;
         state.last_check_at = Some(now);
@@ -280,7 +282,7 @@ impl Monitor {
         state: &mut PersistedState,
         notifier: &dyn Notifier,
         now: i64,
-        occurred: &mut Vec<EventKind>,
+        any_event: &mut bool,
     ) -> RepoStatus {
         let RepoOutcome {
             found,
@@ -305,7 +307,7 @@ impl Monitor {
                         }
                     }
                     if !new_events.is_empty() {
-                        occurred.extend(new_events.iter().map(|event| event.kind));
+                        *any_event |= !new_events.is_empty();
                         if settings.notifications_enabled {
                             let (title, body) = summarize(&found.name, &new_events);
                             let url = web_url
@@ -487,18 +489,18 @@ mod tests {
     }
 
     #[derive(Default)]
-    struct SoundRecorder(Mutex<Vec<Vec<EventKind>>>);
+    struct SoundRecorder(Mutex<Vec<NotificationSound>>);
 
     impl Notifier for SoundRecorder {
         fn notify(&self, _title: &str, _body: &str, _url: Option<&str>) {}
 
-        fn play_sounds(&self, kinds: Vec<EventKind>) {
-            self.0.lock().unwrap().push(kinds);
+        fn play_sound(&self, sound: NotificationSound) {
+            self.0.lock().unwrap().push(sound);
         }
     }
 
     #[tokio::test]
-    async fn a_check_plays_the_sounds_of_its_events_once() {
+    async fn a_check_with_several_events_plays_the_chosen_sound_once() {
         let f = Fixture::new();
         let ws = workspace_with(&f);
         let rec = SoundRecorder::default();
@@ -508,9 +510,8 @@ mod tests {
         m.run_cycle(&s, &mut state, &rec, T).await;
         push_changes(&f);
         m.run_cycle(&s, &mut state, &rec, T).await;
-        let calls = rec.0.lock().unwrap();
-        assert_eq!(calls[0], Vec::<EventKind>::new());
-        assert_eq!(calls[1], vec![EventKind::NewCommits, EventKind::NewTag]);
+        // The first check only records the baseline, so it stays silent.
+        assert_eq!(*rec.0.lock().unwrap(), vec![NotificationSound::Glass]);
     }
 
     #[tokio::test]

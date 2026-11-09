@@ -1,111 +1,103 @@
-//! A different macOS system sound for each kind of event.
+//! One macOS system sound for every kind of event, chosen in Settings.
 
-use crate::model::{EventKind, Settings};
+use crate::model::{NotificationSound, Settings};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 const SOUNDS_DIR: &str = "/System/Library/Sounds";
 
-/// Most important first: the order in which one check plays its sounds.
-const PLAY_ORDER: [EventKind; 7] = [
-    EventKind::ForcePush,
-    EventKind::NewCommits,
-    EventKind::NewTag,
-    EventKind::MovedTag,
-    EventKind::NewBranch,
-    EventKind::DeletedBranch,
-    EventKind::DeletedTag,
-];
-
-fn sound_name(kind: EventKind) -> &'static str {
-    match kind {
-        EventKind::NewCommits => "Glass",
-        EventKind::ForcePush => "Basso",
-        EventKind::NewBranch => "Pop",
-        EventKind::DeletedBranch => "Funk",
-        EventKind::NewTag => "Hero",
-        EventKind::MovedTag => "Morse",
-        EventKind::DeletedTag => "Tink",
+fn file_stem(sound: NotificationSound) -> &'static str {
+    match sound {
+        NotificationSound::Basso => "Basso",
+        NotificationSound::Blow => "Blow",
+        NotificationSound::Bottle => "Bottle",
+        NotificationSound::Frog => "Frog",
+        NotificationSound::Funk => "Funk",
+        NotificationSound::Glass => "Glass",
+        NotificationSound::Hero => "Hero",
+        NotificationSound::Morse => "Morse",
+        NotificationSound::Ping => "Ping",
+        NotificationSound::Pop => "Pop",
+        NotificationSound::Purr => "Purr",
+        NotificationSound::Sosumi => "Sosumi",
+        NotificationSound::Submarine => "Submarine",
+        NotificationSound::Tink => "Tink",
     }
 }
 
-fn sound_path(kind: EventKind) -> PathBuf {
-    PathBuf::from(SOUNDS_DIR).join(format!("{}.aiff", sound_name(kind)))
+fn sound_path(sound: NotificationSound) -> PathBuf {
+    PathBuf::from(SOUNDS_DIR).join(format!("{}.aiff", file_stem(sound)))
 }
 
-/// What one check plays: each kind once however many repositories changed,
-/// without the kinds the user turned off.
-pub fn selected(settings: &Settings, occurred: &[EventKind]) -> Vec<EventKind> {
-    if !settings.sounds_enabled {
-        return Vec::new();
-    }
-    PLAY_ORDER
-        .into_iter()
-        .filter(|kind| occurred.contains(kind) && !settings.muted_sounds.contains(kind))
-        .collect()
+/// What one check plays: the chosen sound once, however many events occurred.
+pub fn selected(settings: &Settings, any_event: bool) -> Option<NotificationSound> {
+    (settings.sounds_enabled && any_event).then_some(settings.notification_sound)
 }
 
-/// Plays the sounds one after another, without blocking the caller.
-pub fn play(kinds: Vec<EventKind>) {
-    if kinds.is_empty() {
-        return;
-    }
+/// Plays the sound without blocking the caller.
+pub fn play(sound: NotificationSound) {
     std::thread::spawn(move || {
-        for kind in kinds {
-            let _ = Command::new("/usr/bin/afplay")
-                .arg(sound_path(kind))
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
+        let _ = Command::new("/usr/bin/afplay")
+            .arg(sound_path(sound))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashSet;
+
+    const ALL: [NotificationSound; 14] = [
+        NotificationSound::Basso,
+        NotificationSound::Blow,
+        NotificationSound::Bottle,
+        NotificationSound::Frog,
+        NotificationSound::Funk,
+        NotificationSound::Glass,
+        NotificationSound::Hero,
+        NotificationSound::Morse,
+        NotificationSound::Ping,
+        NotificationSound::Pop,
+        NotificationSound::Purr,
+        NotificationSound::Sosumi,
+        NotificationSound::Submarine,
+        NotificationSound::Tink,
+    ];
 
     #[test]
-    fn every_kind_has_its_own_existing_sound() {
-        let names: HashSet<&str> = PLAY_ORDER.into_iter().map(sound_name).collect();
-        assert_eq!(names.len(), PLAY_ORDER.len());
-        for kind in PLAY_ORDER {
-            assert!(sound_path(kind).is_file(), "{:?}", sound_path(kind));
+    fn every_sound_exists_in_the_system() {
+        for sound in ALL {
+            assert!(sound_path(sound).is_file(), "{:?}", sound_path(sound));
         }
     }
 
     #[test]
-    fn plays_each_kind_once_most_important_first() {
-        let occurred = [
-            EventKind::NewBranch,
-            EventKind::NewCommits,
-            EventKind::NewCommits,
-            EventKind::ForcePush,
-        ];
-        assert_eq!(
-            selected(&Settings::default(), &occurred),
-            vec![
-                EventKind::ForcePush,
-                EventKind::NewCommits,
-                EventKind::NewBranch
-            ]
-        );
+    fn plays_the_chosen_sound_when_something_happened() {
+        let settings = Settings {
+            notification_sound: NotificationSound::Hero,
+            ..Settings::default()
+        };
+        assert_eq!(selected(&settings, true), Some(NotificationSound::Hero));
     }
 
     #[test]
-    fn respects_the_settings() {
-        let occurred = [EventKind::NewCommits, EventKind::NewTag];
-        let one_muted = Settings {
-            muted_sounds: vec![EventKind::NewCommits],
-            ..Settings::default()
-        };
-        assert_eq!(selected(&one_muted, &occurred), vec![EventKind::NewTag]);
-        let all_off = Settings {
+    fn stays_silent_without_events_or_when_turned_off() {
+        assert_eq!(selected(&Settings::default(), false), None);
+        let off = Settings {
             sounds_enabled: false,
             ..Settings::default()
         };
-        assert!(selected(&all_off, &occurred).is_empty());
+        assert_eq!(selected(&off, true), None);
+    }
+
+    #[test]
+    fn settings_saved_before_the_sound_choice_still_load() {
+        let old = r#"{"soundsEnabled":false,"mutedSounds":["newTag"]}"#;
+        let settings: Settings = serde_json::from_str(old).unwrap();
+        assert!(!settings.sounds_enabled);
+        assert_eq!(settings.notification_sound, NotificationSound::Glass);
     }
 }

@@ -339,7 +339,7 @@ export function createMockBackend(mode: string | null): Backend {
     windowHeight: "medium",
     colorTheme: "graphite",
     soundsEnabled: true,
-    mutedSounds: [],
+    notificationSound: "glass",
   };
   let snapshot: Snapshot =
     mode === "empty" || mode === "checking"

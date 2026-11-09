@@ -13,7 +13,7 @@ pub mod tray;
 pub mod uninstall;
 pub mod visibility;
 
-use model::{AppInfo, EventKind, PersistedState, RepoStatus, Settings, Snapshot};
+use model::{AppInfo, NotificationSound, PersistedState, RepoStatus, Settings, Snapshot};
 use monitor::{Monitor, Notifier};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -149,8 +149,8 @@ impl Notifier for TauriNotifier {
         );
     }
 
-    fn play_sounds(&self, kinds: Vec<EventKind>) {
-        sounds::play(kinds);
+    fn play_sound(&self, sound: NotificationSound) {
+        sounds::play(sound);
     }
 }
 
@@ -347,8 +347,8 @@ fn repo_status(ctx: &AppCtx, path: &str) -> Option<RepoStatus> {
 }
 
 #[tauri::command]
-fn preview_sound(kind: EventKind) {
-    sounds::play(vec![kind]);
+fn preview_sound(sound: NotificationSound) {
+    sounds::play(sound);
 }
 
 /// Opens a GitHub page in the default browser. Other addresses are refused.
