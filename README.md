@@ -2,33 +2,38 @@
 
 <img src="./src-tauri/icons/icon.png" alt="Git Events Monitor icon" width="160" height="160">
 
-</div>
-
 # Git Events Monitor 🛰️
 
-<!-- prettier-ignore-start -->
+**Know the moment your remotes move.**
 
+A macOS menu bar app that fetches every repository in your folders on its own and pulls only when you ask.
+
+<!-- prettier-ignore-start -->
 [![github-ci](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml)
 ![version](https://img.shields.io/badge/version-0.1.0-orange.svg)
-[![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#install-)
+[![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#requirements-)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
-![rust](https://img.shields.io/badge/Rust-2021-b7410e.svg?logo=rust&logoColor=white)
-![typescript](https://img.shields.io/badge/TypeScript-7-3178c6.svg?logo=typescript&logoColor=white)
-![vitest](https://img.shields.io/badge/tested%20with-Vitest-6e9f18.svg?logo=vitest&logoColor=white)
-![prettier](https://img.shields.io/badge/code%20style-Prettier-f7b93e.svg?logo=prettier&logoColor=black)
-[![conventional commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196.svg?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![Menu bar](https://img.shields.io/badge/lives%20in-menu%20bar-blue)](#features-)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://piecioshka.mit-license.org)
-
 <!-- prettier-ignore-end -->
 
-> Know the moment your remotes move. It fetches on its own and pulls only when you ask.
+</div>
 
 ![Git Events Monitor](screenshots/hero.png)
+
+## Why Git Events Monitor? 💡
 
 You clone dozens of repositories into one folder: a client project, its infrastructure, a few forks, docs. Teammates push all day, and you find out only when you open the right one. Git Events Monitor sits in the macOS menu bar, quietly runs `git fetch` across every repository it finds under your folders, and tells you what changed: new commits, force pushes, new branches, moved tags.
 
 In the background it only fetches, so your working trees and local branches stay exactly as you left them. When a repository is behind, one click on Pull fast-forwards it, and it never merges, rebases or stashes.
+
+## How it works 🔍
+
+1. You add one or more workspace folders.
+2. Every few minutes the app walks them, finds Git repositories (except the ones you chose to ignore) and runs `git fetch --all --prune --no-tags` in each (repositories on the same host one after another over one shared SSH connection, never asking for passwords).
+3. Remote tags are read with `git ls-remote`, so nothing is written to your local tags.
+4. It compares the remote branches and tags with the previous check and turns the difference into events and notifications.
+5. Nothing in your working tree changes until you press Pull on a repository that is behind.
 
 ## Features ✨
 
@@ -62,28 +67,24 @@ In the background it only fetches, so your working trees and local branches stay
 | **Tree view** | **Events** |
 | ![Tree view](screenshots/tree-dark.png) | ![Events](screenshots/events-dark.png) |
 
-## How it works 🔍
+## Requirements 💻
 
-1. You add one or more workspace folders.
-2. Every few minutes the app walks them, finds Git repositories (except the ones you chose to ignore) and runs `git fetch --all --prune --no-tags` in each (repositories on the same host one after another over one shared SSH connection, never asking for passwords).
-3. Remote tags are read with `git ls-remote`, so nothing is written to your local tags.
-4. It compares the remote branches and tags with the previous check and turns the difference into events and notifications.
-5. Nothing in your working tree changes until you press Pull on a repository that is behind.
+- macOS
 
-## Install 📦
+## Installation 📦
 
-Requires macOS. Build from source with one command:
+There are no prebuilt releases yet. Build the app and copy it to Applications with one command:
 
 ```sh
 npm install
 npm run install:app
 ```
 
-This builds the app and copies it to `/Applications`. Details are in [CONTRIBUTING.md](CONTRIBUTING.md). To remove it with all its data, use Uninstall in Settings.
+Details are in [CONTRIBUTING.md](CONTRIBUTING.md). To remove the app with all its data, use Uninstall in Settings.
 
-## Contributing 🤝
+## Contributing 🛠️
 
-Development setup, architecture and tests are described in [CONTRIBUTING.md](CONTRIBUTING.md).
+Building from source, tests and architecture are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License 📄
 
