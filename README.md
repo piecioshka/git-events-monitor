@@ -55,7 +55,9 @@ In the background it only fetches, so your working trees and local branches stay
 - 🚀 Starts at login, lives in the menu bar _(both optional)_
 - 🎨 21 color themes _(Darcula, the whole Monokai Pro family with its two light variants, Nord, Dracula, One Dark, Gruvbox, Solarized, Tokyo Night, Catppuccin and five of its own)_
 - ↔️ Three window widths and three heights _(the wide mode adds labels next to the toolbar icons)_
-- 🧹 Clean uninstall from Settings _(removes the app and all its data, never your repositories or SSH keys)_
+- 🗄️ Settings list every place the app keeps files on disk _(each with Show in Finder)_
+- 🧹 Clean uninstall from Settings _(moves the app and all its data to the Trash in one dated folder, never your repositories or SSH keys)_
+- 🏷️ Version and build always visible _(top bar and About)_
 
 ## Screenshots 📸
 
@@ -81,6 +83,22 @@ npm run install:app
 ```
 
 Details are in [CONTRIBUTING.md](CONTRIBUTING.md). To remove the app with all its data, use Uninstall in Settings.
+
+### Opening on macOS
+
+A copy built on your own Mac opens right away. The app is not notarized by Apple, so a copy that came from another computer is blocked by macOS on the first launch:
+
+1. Open **Git Events Monitor** from Applications, then close the warning.
+2. Open **System Settings** > **Privacy & Security**, scroll down and click **Open Anyway** next to Git Events Monitor.
+3. Confirm with **Open**.
+
+Or, from the Terminal:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Git Events Monitor.app"
+```
+
+macOS remembers the choice, so later launches start normally.
 
 ## Contributing 🛠️
 

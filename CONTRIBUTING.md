@@ -11,12 +11,13 @@
 - `npm run dev` - runs the app with hot reload (`tauri dev`)
 - `npm run vite:dev` - frontend only, in a browser, with the dev mock
 - `npm run build` - release build: `.app` and `.dmg` in `src-tauri/target/release/bundle/`, signed ad hoc (`signingIdentity: "-"`) so notifications work
-- `npm run install:app` - builds the last commit (HEAD) in a temporary worktree, so uncommitted changes never break or leak into it, then installs it into `/Applications` (stops a running instance first, replaces the old bundle)
+- `npm run install:app` - builds the last commit (HEAD) in a temporary worktree, so uncommitted changes never break or leak into it, then installs only the `.app` into `/Applications` (stops a running instance first, replaces the old bundle, opens the new one and deletes the bundle from the build directory)
 - `npm run typecheck` - TypeScript check
 - `npm test` - frontend tests (Vitest)
+- `npm run test:e2e` - frontend in headless Chromium against the dev mock (Playwright); run `npx playwright install chromium` once
 - `npm run test:rust` - backend tests (cargo)
 - `npm run format` / `npm run format:check` - Prettier and `cargo fmt`
-- `npm run ci` - everything CI runs: format check, typecheck, both test suites; also the husky pre-push hook
+- `npm run ci` - everything CI runs: format check, typecheck and the three test suites; also the husky pre-push hook
 
 If the `.dmg` step hangs on a Finder AppleScript timeout (no GUI session), run the build with `CI=true`, which skips the Finder layout.
 
@@ -81,9 +82,23 @@ The Pull button is the only thing that changes a working tree. `git::pull` runs 
 
 `git::push` runs `git push --no-follow-tags` for the current branch and never forces. The button appears only when the branch is ahead and has nothing to fetch. `push_repo` records the new position of the remote-tracking branch, so the next check does not report the user's own push as a remote change. It does not take the state lock, because a pre-push hook can run for minutes.
 
-## Uninstall
+## Data and Uninstall
 
-`uninstall::targets` lists everything the app leaves on the disk: its data, caches, WebKit storage, preferences, LaunchAgent, sockets and the `.app` bundle. A detached script removes them after the app has exited, because a running WebView writes its data back. A development build refuses to uninstall.
+`uninstall::targets` lists everything the app leaves on the disk: the `.app` bundle, its data, preferences, caches, WebKit storage, LaunchAgent and sockets. The Data section of Settings shows the ones that exist (`get_locations`), with the home folder shortened to `~`. `reveal_location` runs `open -R` only for a path from that list and refuses any other.
+
+`uninstall_app` works only in the installed bundle of a release build. It asks in a native dialog attached to the window (Cancel is the default button), gathers the locations in one folder named `Git Events Monitor YYYY-MM-DD` and moves that folder to the Trash (`trash` crate, `NSFileManager`, so no Automation prompt). A location on another volume goes to the Trash on its own. The app then quits, and a detached script removes what a quitting WebView wrote back.
+
+`GIT_EVENTS_MONITOR_DATA_DIR` (an absolute path) moves settings and state to another folder. Such a run is isolated: it lists and uninstalls only the bundle and that folder, and never changes the login item or the preferences of the real install.
+
+## Testing
+
+Tauri has no WebDriver on macOS, so no test drives the real window. Three suites cover the app instead:
+
+- `npm test` - models and formatting (Vitest),
+- `npm run test:e2e` - the whole frontend in headless Chromium with the dev mock as the backend: top bar and version on every page, the Data, Uninstall and About sections, the refresh button, the Tab key,
+- `npm run test:rust` - the backend, with temporary directories and fixture repositories, never the real ones.
+
+The native confirmation dialog and the move to the Trash in the installed app are checked by hand.
 
 ## Window
 
@@ -91,7 +106,7 @@ The rounded corners are drawn by CSS (`.app`) on a transparent window, and a tra
 
 ## Dev mock
 
-In a plain browser (`npm run vite:dev`) the frontend loads `src/dev-mock.ts` instead of the Tauri backend. Query parameters: `?mock=empty` (no workspaces), `?mock=checking` (before the first check). The mock is not part of production builds.
+In a plain browser (`npm run vite:dev`) the frontend loads `src/dev-mock.ts` instead of the Tauri backend. Query parameters: `?mock=empty` (no workspaces), `?mock=checking` (before the first check). The mock is not part of production builds. It puts itself on `window.mockBackend` for the browser tests.
 
 ## Scan example
 
