@@ -25,7 +25,7 @@ test("the top bar is 40 px high and shows the version on every page", async ({
     expect(box?.height, route).toBe(40);
     expect(box?.y, route).toBe(0);
     await expect(topbar.locator(".topbar-version"), route).toHaveText(
-      /^\d+\.\d+\.\d+$/,
+      /^v\d+\.\d+\.\d+$/,
     );
   }
 });
@@ -120,6 +120,7 @@ test("About shows the version from the top bar and the build", async ({
 }) => {
   await openSettings(page);
   const values = page.locator(".about-value");
+  await expect(values.nth(0)).toHaveText(/^v\d+\.\d+\.\d+$/);
   await expect(values.nth(0)).toHaveText(
     await page.locator(".topbar-version").innerText(),
   );

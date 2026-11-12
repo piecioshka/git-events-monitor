@@ -5,6 +5,7 @@ import {
   errorLabel,
   formatAheadBehind,
   formatBuild,
+  formatVersion,
   formatDateTime,
   formatLocalChanges,
   lastCheckText,
@@ -132,6 +133,12 @@ describe("intervalUnit", () => {
   it("uses English singular and plural", () => {
     expect(intervalUnit(1)).toBe("minute");
     expect(intervalUnit(5)).toBe("minutes");
+  });
+});
+
+describe("formatVersion", () => {
+  it("always adds the v prefix", () => {
+    expect(formatVersion("0.1.0")).toBe("v0.1.0");
   });
 });
 

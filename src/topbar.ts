@@ -1,5 +1,6 @@
 import appIconUrl from "../src-tauri/icons/source.svg";
 import { el, iconButton } from "./dom";
+import { formatVersion } from "./format";
 import { t } from "./i18n";
 import { icon, type IconName } from "./icons";
 
@@ -37,7 +38,7 @@ export function createTopbar(
   logo.alt = "";
   const title = el("h1", "topbar-title", t("appName"));
   // Right after the app name, on the left; never among the actions.
-  const appVersion = el("span", "topbar-version", version);
+  const appVersion = el("span", "topbar-version", formatVersion(version));
   appVersion.id = "app-version";
 
   const actions = el("div", "topbar-actions");

@@ -9,7 +9,7 @@ import type {
   WindowWidth,
 } from "../api";
 import { el, iconButton, selectControl } from "../dom";
-import { formatBuild, intervalUnit } from "../format";
+import { formatBuild, formatVersion, intervalUnit } from "../format";
 import { t, type MessageKey } from "../i18n";
 import { icon } from "../icons";
 import { viewHeader } from "./header";
@@ -383,7 +383,7 @@ function aboutRow(label: MessageKey, value: string): HTMLElement {
 function aboutSection(info: AppInfo): HTMLElement {
   return section(
     "sectionAbout",
-    aboutRow("appVersion", info.version),
+    aboutRow("appVersion", formatVersion(info.version)),
     aboutRow("appBuild", formatBuild(info)),
   );
 }

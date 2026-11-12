@@ -19,6 +19,11 @@ export function formatDateTime(unixSecs: number): string {
   return `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** The version as shown everywhere in the app: `v0.1.0`. */
+export function formatVersion(version: string): string {
+  return `v${version}`;
+}
+
 export function formatBuild(info: AppInfo): string {
   if (info.commitTimestamp === null) {
     return info.commit;
