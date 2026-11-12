@@ -31,8 +31,8 @@ git -C "$ROOT" worktree add --detach "$WORKTREE" HEAD > /dev/null
 ln -s "${ROOT}/node_modules" "${WORKTREE}/node_modules"
 echo "Building $(git -C "$ROOT" log -1 --format='%h %s')"
 
-# CI=true skips the Finder AppleScript step of the dmg bundler, which hangs without a GUI session.
-(cd "$WORKTREE" && CI=true npx tauri build)
+# Only the .app for this Mac: the dmg is not needed here and takes disk space.
+(cd "$WORKTREE" && npx tauri build --bundles app)
 
 if [ ! -d "$SOURCE" ]; then
   echo "Bundle not found: $SOURCE" >&2
@@ -51,5 +51,7 @@ fi
 
 rm -rf "$TARGET"
 ditto "$SOURCE" "$TARGET"
+# The copy in /Applications is the one in use; Cargo's caches stay for the next build.
+rm -rf "${CARGO_TARGET_DIR}/release/bundle"
 echo "Installed ${APP_NAME} into ${TARGET_DIR}"
-echo "Start it with: open \"${TARGET}\""
+open "$TARGET"
