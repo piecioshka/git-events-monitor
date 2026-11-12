@@ -2,7 +2,6 @@ import { el } from "./dom";
 import { t, type MessageKey } from "./i18n";
 
 export type ShortcutAction =
-  | "blockTab"
   | "help"
   | "focusFilter"
   | "checkNow"
@@ -22,9 +21,6 @@ export interface KeyInput {
 }
 
 export function resolveShortcut(input: KeyInput): ShortcutAction | null {
-  if (input.key === "Tab") {
-    return "blockTab";
-  }
   if (input.key === "Escape") {
     return "escape";
   }
@@ -70,7 +66,7 @@ function isEditable(target: EventTarget | null): boolean {
 }
 
 export type ShortcutHandlers = Record<
-  Exclude<ShortcutAction, "blockTab" | "help">,
+  Exclude<ShortcutAction, "help">,
   () => void
 >;
 
@@ -132,6 +128,10 @@ export function openCheatsheet(): void {
 /** Global keys: Tab never moves focus (desktop app), the rest maps to app actions. */
 export function installShortcuts(handlers: ShortcutHandlers): void {
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      return;
+    }
     const action = resolveShortcut({
       key: event.key,
       metaKey: event.metaKey,
@@ -139,10 +139,6 @@ export function installShortcuts(handlers: ShortcutHandlers): void {
       altKey: event.altKey,
       inEditable: isEditable(event.target),
     });
-    if (action === "blockTab") {
-      event.preventDefault();
-      return;
-    }
     // While the cheatsheet is open the dialog handles Escape itself.
     if (action === null || cheatsheet !== null) {
       return;

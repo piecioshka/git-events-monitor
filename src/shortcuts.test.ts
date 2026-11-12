@@ -13,9 +13,9 @@ function key(k: string, overrides: Partial<KeyInput> = {}): KeyInput {
 }
 
 describe("resolveShortcut", () => {
-  it("always blocks Tab", () => {
-    expect(resolveShortcut(key("Tab"))).toBe("blockTab");
-    expect(resolveShortcut(key("Tab", { inEditable: true }))).toBe("blockTab");
+  it("leaves Tab to the global listener, which blocks it", () => {
+    expect(resolveShortcut(key("Tab"))).toBeNull();
+    expect(resolveShortcut(key("Tab", { inEditable: true }))).toBeNull();
   });
 
   it("maps single keys outside text fields", () => {
