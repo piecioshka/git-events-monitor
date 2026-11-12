@@ -36,7 +36,9 @@ export function createTopbar(
   logo.src = appIconUrl;
   logo.alt = "";
   const title = el("h1", "topbar-title", t("appName"));
+  // Right after the app name, on the left; never among the actions.
   const appVersion = el("span", "topbar-version", version);
+  appVersion.id = "app-version";
 
   const actions = el("div", "topbar-actions");
   const checkLabel = el("span", "topbar-label", t("checkNow"));

@@ -30,6 +30,34 @@ test("the top bar is 40 px high and shows the version on every page", async ({
   }
 });
 
+test("the version sits right after the app name, on the left", async ({
+  page,
+}) => {
+  // The wide window mode has labels in the bar; the narrow one is the tightest.
+  for (const width of [540, 900]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const route of ROUTES) {
+      await page.goto(route);
+      const name = await page.locator(".topbar-title").boundingBox();
+      const version = await page.locator("#app-version").boundingBox();
+      const actions = await page.locator(".topbar-actions").boundingBox();
+      if (!name || !version || !actions) {
+        throw new Error(`top bar is incomplete on ${route}`);
+      }
+      const where = `${route} at ${width} px`;
+      const gap = version.x - (name.x + name.width);
+      expect(gap, where).toBeGreaterThanOrEqual(4);
+      expect(gap, where).toBeLessThanOrEqual(12);
+      expect(version.x + version.width, where).toBeLessThan(width / 2);
+      expect(version.x + version.width, where).toBeLessThan(actions.x);
+      await expect(
+        page.locator(".topbar-actions .topbar-version"),
+        where,
+      ).toHaveCount(0);
+    }
+  }
+});
+
 test("settings end with Data, Uninstall and About", async ({ page }) => {
   await openSettings(page);
   const headings = await page.locator(".settings-heading").allTextContents();
