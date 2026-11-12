@@ -178,6 +178,7 @@ function render(app: App): void {
   if (route === "settings") {
     // Saving re-renders the view; arrow keys must keep moving the same slider.
     const sliderFocused =
+    app.appInfo.version,
       document.activeElement?.classList.contains("volume-slider") ?? false;
     view = createSettingsView({
       settings: app.settings,

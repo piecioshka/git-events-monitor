@@ -568,6 +568,14 @@ button {
     padding: 0 7px;
   }
 
+.topbar-version {
+  flex: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
   .topbar-label {
     display: inline;
     font-size: 12px;
