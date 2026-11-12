@@ -58,6 +58,42 @@ test("the version sits right after the app name, on the left", async ({
   }
 });
 
+test("centers everything in the top bar vertically", async ({ page }) => {
+  for (const width of [540, 900]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const route of ROUTES) {
+      await page.goto(route);
+      await expect(page.locator(".topbar")).toBeVisible();
+      const offsets = await page.evaluate(() => {
+        const bar = document.querySelector(".topbar");
+        if (!bar) {
+          return [];
+        }
+        const frame = bar.getBoundingClientRect();
+        const middle = frame.top + frame.height / 2;
+        // Logo, name, version, refresh, navigation, and what the buttons hold.
+        const selector =
+          ".topbar > :not(.topbar-actions), .topbar-actions > *, .topbar .icon, .topbar .topbar-label";
+        return [...bar.querySelectorAll(selector)]
+          .map((element) => ({ element, box: element.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 0 && box.height > 0)
+          .map(({ element, box }) => ({
+            name:
+              element.id || element.getAttribute("class") || element.tagName,
+            offset: Math.abs(box.top + box.height / 2 - middle),
+          }));
+      });
+      expect(offsets.length).toBeGreaterThan(8);
+      for (const { name, offset } of offsets) {
+        expect(
+          offset,
+          `${name} is off the middle of the top bar on ${route} at ${width} px`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  }
+});
+
 test("settings end with Data, Uninstall and About", async ({ page }) => {
   await openSettings(page);
   const headings = await page.locator(".settings-heading").allTextContents();
