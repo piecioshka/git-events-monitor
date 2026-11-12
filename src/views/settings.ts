@@ -1,8 +1,10 @@
 import type {
   AppInfo,
+  AppLocation,
   ColorTheme,
   NotificationSound,
   Settings,
+  UninstallTexts,
   WindowHeight,
   WindowWidth,
 } from "../api";
@@ -25,8 +27,10 @@ import {
 export interface SettingsViewDeps {
   settings: Settings;
   appInfo: AppInfo;
+  locations: AppLocation[];
   saveError: string | null;
-  uninstall(): Promise<void>;
+  revealLocation(path: string): Promise<void>;
+  uninstall(texts: UninstallTexts): Promise<boolean>;
   previewSound(sound: NotificationSound, volume: number): void;
   save(update: (current: Settings) => Settings): void;
   pickFolders(): Promise<string[]>;
@@ -306,36 +310,58 @@ function soundsSection(deps: SettingsViewDeps): HTMLElement {
   );
 }
 
+/** Every place the app leaves on the disk, each with a Show in Finder button. */
+function dataSection(deps: SettingsViewDeps): HTMLElement {
+  const hint = el("p", "settings-hint", t("dataHint"));
+  if (deps.locations.length === 0) {
+    return section("sectionData", hint);
+  }
+  const list = el("ul", "workspace-list location-list");
+  for (const location of deps.locations) {
+    const item = el("li", "workspace-item location-item");
+    const text = el("span", "workspace-path location-path", location.display);
+    text.title = location.display;
+    const reveal = el("button", "button location-reveal", t("showInFinder"));
+    reveal.type = "button";
+    reveal.setAttribute(
+      "aria-label",
+      t("showInFinderLabel", { path: location.display }),
+    );
+    reveal.addEventListener("click", () => {
+      deps.revealLocation(location.path).catch((error: unknown) => {
+        console.error("show in Finder failed", error);
+      });
+    });
+    item.append(text, reveal);
+    list.append(item);
+  }
+  return section("sectionData", hint, list);
+}
+
+/** The confirmation is a native dialog, so the texts travel with the request. */
 function uninstallSection(deps: SettingsViewDeps): HTMLElement {
   const actions = el("div", "uninstall-actions");
   const error = el("p", "settings-error");
   error.hidden = true;
-
-  const confirm = async (): Promise<void> => {
+  const start = el("button", "button button-danger", t("uninstallButton"));
+  start.type = "button";
+  start.addEventListener("click", async () => {
+    start.disabled = true;
+    error.hidden = true;
     try {
-      await deps.uninstall();
+      await deps.uninstall({
+        message: t("uninstallDialogMessage"),
+        detail: t("uninstallHint"),
+        confirm: t("uninstallDialogConfirm"),
+        cancel: t("cancel"),
+      });
     } catch (reason) {
       error.textContent = String(reason);
       error.hidden = false;
     }
-  };
-  const showConfirmation = (): void => {
-    const yes = el("button", "button button-danger", t("uninstallConfirm"));
-    yes.type = "button";
-    yes.addEventListener("click", () => void confirm());
-    const no = el("button", "button", t("cancel"));
-    no.type = "button";
-    no.addEventListener("click", showStart);
-    actions.replaceChildren(yes, no);
-    no.focus();
-  };
-  function showStart(): void {
-    const start = el("button", "button button-danger", t("uninstallButton"));
-    start.type = "button";
-    start.addEventListener("click", showConfirmation);
-    actions.replaceChildren(start);
-  }
-  showStart();
+    start.disabled = false;
+  });
+  actions.append(start);
 
   return section(
     "sectionUninstall",
@@ -393,6 +419,7 @@ export function createSettingsView(deps: SettingsViewDeps): HTMLElement {
       heightRow(deps),
     ),
     soundsSection(deps),
+    dataSection(deps),
     uninstallSection(deps),
     aboutSection(deps.appInfo),
   );

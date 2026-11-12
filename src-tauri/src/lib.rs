@@ -15,6 +15,7 @@ pub mod visibility;
 
 use model::{AppInfo, NotificationSound, PersistedState, RepoStatus, Settings, Snapshot};
 use monitor::{Monitor, Notifier};
+use serde::Deserialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -22,12 +23,19 @@ use std::time::{Duration, Instant};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
+use uninstall::Location;
 
 const FETCH_TIMEOUT: Duration = Duration::from_secs(45);
 const STARTUP_DELAY: Duration = Duration::from_secs(2);
 const SNAPSHOT_EVENT: &str = "snapshot-updated";
 /// Passed by the LaunchAgent, so a login start can stay silent.
 const AUTOSTART_ARG: &str = "--autostart";
+/// Moves settings and state to another folder (tests, screenshots). The
+/// system locations of the real install are then left alone.
+const DATA_DIR_ENV: &str = "GIT_EVENTS_MONITOR_DATA_DIR";
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -38,6 +46,8 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// cycle while holding its lock.
 pub struct AppCtx {
     dir: PathBuf,
+    /// The data folder comes from `DATA_DIR_ENV`.
+    isolated: bool,
     settings: Mutex<Settings>,
     state: tokio::sync::Mutex<PersistedState>,
     snapshot: Mutex<Snapshot>,
@@ -49,7 +59,7 @@ pub struct AppCtx {
 }
 
 impl AppCtx {
-    fn new(dir: PathBuf, settings: Settings, state: PersistedState) -> Self {
+    fn new(dir: PathBuf, isolated: bool, settings: Settings, state: PersistedState) -> Self {
         let snapshot = Snapshot {
             repos: Vec::new(),
             last_check_at: state.last_check_at,
@@ -57,6 +67,7 @@ impl AppCtx {
         };
         Self {
             dir,
+            isolated,
             settings: Mutex::new(settings),
             state: tokio::sync::Mutex::new(state),
             snapshot: Mutex::new(snapshot),
@@ -307,7 +318,7 @@ fn save_settings(
     if changes.window_size {
         tray::apply_size(&app, new.window_width, new.window_height);
     }
-    if changes.autostart {
+    if changes.autostart && !ctx.isolated {
         sync_autostart(&app, new.launch_at_login);
     }
     if changes.timer {
@@ -438,26 +449,135 @@ async fn publish_local_state(app: &AppHandle, path: &str) {
     let _ = app.emit(SNAPSHOT_EVENT, &snapshot);
 }
 
-/// Removes the app and all its data, then quits. Refused in a development
-/// build, whose data directories are the ones of the installed app.
-#[tauri::command]
-fn uninstall_app(app: AppHandle) -> Result<(), String> {
-    use std::os::unix::fs::MetadataExt;
-    if cfg!(debug_assertions) {
-        return Err("Uninstall works only in the installed app".into());
-    }
-    let home = std::env::var_os("HOME")
+fn home_dir() -> Result<PathBuf, String> {
+    std::env::var_os("HOME")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
-        .ok_or("HOME is not set")?;
-    let uid = std::fs::metadata(&home).map_err(|e| e.to_string())?.uid();
+        .ok_or_else(|| "HOME is not set".to_string())
+}
+
+/// Everything the app leaves on the disk, whether it exists or not.
+fn install_targets(app: &AppHandle, ctx: &AppCtx, home: &std::path::Path) -> Vec<PathBuf> {
+    use std::os::unix::fs::MetadataExt;
+    let exe = std::env::current_exe().unwrap_or_default();
+    if ctx.isolated {
+        return uninstall::isolated_targets(&ctx.dir, &exe);
+    }
+    let uid = std::fs::metadata(home).map(|m| m.uid()).unwrap_or_default();
+    let identifier = &app.config().identifier;
+    uninstall::targets(home, &std::env::temp_dir(), identifier, &exe, uid)
+}
+
+/// The places on the disk that hold files of the app right now.
+#[tauri::command]
+fn get_locations(app: AppHandle, ctx: State<'_, AppCtx>) -> Result<Vec<Location>, String> {
+    let home = home_dir()?;
+    Ok(uninstall::locations(
+        &install_targets(&app, &ctx, &home),
+        &home,
+    ))
+}
+
+/// Shows one of the app's locations in Finder; any other path is refused.
+#[tauri::command]
+fn reveal_location(app: AppHandle, ctx: State<'_, AppCtx>, path: String) -> Result<(), String> {
+    let locations = get_locations(app, ctx)?;
+    let location = uninstall::find_location(&locations, &path).ok_or("unknown location")?;
+    std::process::Command::new("/usr/bin/open")
+        .arg("-R")
+        .arg(&location.path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Texts of the confirmation dialog, in the language the window shows.
+#[derive(Debug, Deserialize)]
+struct UninstallTexts {
+    message: String,
+    detail: String,
+    confirm: String,
+    cancel: String,
+}
+
+impl UninstallTexts {
+    fn valid(&self) -> bool {
+        let is_text = |value: &String| !value.is_empty() && value.len() < 1000;
+        [&self.message, &self.detail, &self.confirm, &self.cancel]
+            .into_iter()
+            .all(is_text)
+            && self.confirm != self.cancel
+    }
+}
+
+/// Native confirmation, attached to the window. Cancel is the first button,
+/// so it is the default one; only a click on the other button confirms.
+async fn confirm_uninstall(app: &AppHandle, texts: UninstallTexts) -> bool {
+    let confirm = texts.confirm.clone();
+    let mut dialog = app
+        .dialog()
+        .message(texts.detail)
+        .title(texts.message)
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            texts.cancel,
+            texts.confirm,
+        ));
+    if let Some(window) = app.get_webview_window(tray::WINDOW_LABEL) {
+        dialog = dialog.parent(&window);
+    }
+    let (sender, receiver) = tokio::sync::oneshot::channel();
+    dialog.show_with_result(move |result| {
+        let _ = sender.send(result);
+    });
+    matches!(receiver.await, Ok(MessageDialogResult::Custom(label)) if label == confirm)
+}
+
+/// Moves the app with its settings, saved state and caches to the Trash, in
+/// one dated folder, then quits. Returns `false` when the user cancels.
+/// Works only in the installed bundle: a development build refuses, because
+/// its data directories are the ones of the installed app.
+#[tauri::command]
+async fn uninstall_app(app: AppHandle, texts: UninstallTexts) -> Result<bool, String> {
+    const REFUSED: &str = "Uninstall works only in the installed app";
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let identifier = app.config().identifier.clone();
-    let paths = uninstall::targets(&home, &std::env::temp_dir(), &identifier, &exe, uid);
-    let _ = app.autolaunch().disable();
+    if cfg!(debug_assertions) || uninstall::bundle_of(&exe).is_none() {
+        return Err(REFUSED.into());
+    }
+    if !texts.valid() {
+        return Err("invalid uninstall texts".into());
+    }
+    let ctx = app.state::<AppCtx>();
+    // The dialog takes the focus; the window must not hide under it.
+    ctx.dialog_open.store(true, Ordering::SeqCst);
+    let confirmed = confirm_uninstall(&app, texts).await;
+    ctx.dialog_open.store(false, Ordering::SeqCst);
+    if !confirmed {
+        return Ok(false);
+    }
+    let home = home_dir()?;
+    let temp = std::env::temp_dir();
+    let paths = install_targets(&app, &ctx, &home);
+    let date = uninstall::local_date().ok_or("could not read the date")?;
+    // With an isolated data folder the login item and the preferences belong
+    // to the real install.
+    let identifier = if ctx.isolated {
+        String::new()
+    } else {
+        let _ = app.autolaunch().disable();
+        app.config().identifier.clone()
+    };
+    uninstall::trash_together(
+        &paths,
+        &home,
+        &uninstall::staging_dir(&temp, std::process::id()),
+        &uninstall::trash_folder_name(&date),
+        &uninstall::move_to_trash,
+    )
+    .map_err(|e| e.to_string())?;
     uninstall::spawn_cleanup(std::process::id(), &identifier, &paths).map_err(|e| e.to_string())?;
     app.exit(0);
-    Ok(())
+    Ok(true)
 }
 
 #[tauri::command]
@@ -505,16 +625,26 @@ fn on_window_event(app: &AppHandle, event: &WindowEvent) {
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     notifications::init(&app.config().identifier);
-    let dir = app.path().app_config_dir()?;
+    let isolated_dir = std::env::var_os(DATA_DIR_ENV)
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute());
+    let isolated = isolated_dir.is_some();
+    let dir = match isolated_dir {
+        Some(dir) => dir,
+        None => app.path().app_config_dir()?,
+    };
     std::fs::create_dir_all(&dir)?;
     let settings = store::load_settings(&dir);
     if !store::has_settings(&dir) {
         store::save_settings(&dir, &settings)?;
     }
     // Every start (incl. the first run): LaunchAgent follows the setting.
-    sync_autostart(&handle, settings.launch_at_login);
+    // An isolated run never changes the login item of the real install.
+    if !isolated {
+        sync_autostart(&handle, settings.launch_at_login);
+    }
     let state = store::load_state(&dir);
-    app.manage(AppCtx::new(dir, settings.clone(), state));
+    app.manage(AppCtx::new(dir, isolated, settings.clone(), state));
 
     tray::create(&handle)?;
     tray::apply_visibility(&handle, settings.tray_visible);
@@ -554,6 +684,8 @@ pub fn run() {
             get_snapshot,
             get_ssh_report,
             get_app_info,
+            get_locations,
+            reveal_location,
             pull_repo,
             push_repo,
             open_github_page,
@@ -579,6 +711,20 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uninstall_texts_must_be_filled_and_distinct() {
+        let texts = |confirm: &str, cancel: &str| UninstallTexts {
+            message: "Uninstall?".into(),
+            detail: "Moves the app to the Trash.".into(),
+            confirm: confirm.into(),
+            cancel: cancel.into(),
+        };
+        assert!(texts("Uninstall", "Cancel").valid());
+        assert!(!texts("", "Cancel").valid());
+        assert!(!texts("Cancel", "Cancel").valid());
+        assert!(!texts(&"x".repeat(1000), "Cancel").valid());
+    }
 
     #[test]
     fn check_gate_queues_one_recheck_when_busy() {

@@ -2,6 +2,7 @@ import "./styles.css";
 import {
   loadBackend,
   type AppInfo,
+  type AppLocation,
   type Backend,
   type Settings,
   type Snapshot,
@@ -30,6 +31,8 @@ interface App {
   root: HTMLElement;
   settings: Settings;
   appInfo: AppInfo;
+  /** Shown in the Data section; read at the start and each time settings open. */
+  locations: AppLocation[];
   snapshot: Snapshot;
   saves: SaveQueue<Settings>;
   route: Route;
@@ -94,6 +97,19 @@ function refresh(app: App): void {
     return;
   }
   void app.backend.checkNow();
+}
+
+/** Caches and other folders appear while the app runs, so the list is not read once. */
+async function loadLocations(app: App): Promise<void> {
+  try {
+    app.locations = await app.backend.getLocations();
+  } catch (error) {
+    console.error("reading the app locations failed", error);
+    return;
+  }
+  if (app.route === "settings") {
+    render(app);
+  }
 }
 
 function applyColorTheme(settings: Settings): void {
@@ -162,6 +178,7 @@ function render(app: App): void {
     return;
   }
   app.topbar = createTopbar(
+    app.appInfo.version,
     route === "ssh" ? app.ssh.loading : app.snapshot.checking,
     route,
     {
@@ -178,13 +195,14 @@ function render(app: App): void {
   if (route === "settings") {
     // Saving re-renders the view; arrow keys must keep moving the same slider.
     const sliderFocused =
-    app.appInfo.version,
       document.activeElement?.classList.contains("volume-slider") ?? false;
     view = createSettingsView({
       settings: app.settings,
       appInfo: app.appInfo,
+      locations: app.locations,
       saveError: app.saveError,
-      uninstall: () => app.backend.uninstallApp(),
+      revealLocation: (path) => app.backend.revealLocation(path),
+      uninstall: (texts) => app.backend.uninstallApp(texts),
       previewSound: (sound, volume) =>
         void app.backend.previewSound(sound, volume),
       save: (update) => void save(app, update),
@@ -194,6 +212,9 @@ function render(app: App): void {
     restoreScroll(app.root, offsets, previousRoute, route);
     if (sliderFocused) {
       view.querySelector<HTMLElement>(".volume-slider")?.focus();
+    }
+    if (previousRoute !== "settings") {
+      void loadLocations(app);
     }
     return;
   }
@@ -254,10 +275,11 @@ async function start(root: HTMLElement): Promise<void> {
       render(app);
     }
   });
-  const [settings, fetched, appInfo] = await Promise.all([
+  const [settings, fetched, appInfo, locations] = await Promise.all([
     backend.getSettings(),
     backend.getSnapshot(),
     backend.getAppInfo(),
+    backend.getLocations(),
   ]);
   applyColorTheme(settings);
   const ready: App = {
@@ -265,6 +287,7 @@ async function start(root: HTMLElement): Promise<void> {
     root,
     settings,
     appInfo,
+    locations,
     snapshot: fetched,
     saves: createSaveQueue(settings, (next) => backend.saveSettings(next)),
     route: currentRoute(),

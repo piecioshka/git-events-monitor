@@ -3,6 +3,7 @@
 // `import.meta.env.DEV`, so production builds never include it.
 // `?mock=empty` starts without workspaces, `?mock=checking` before the first check.
 import type {
+  AppLocation,
   Backend,
   IdentityFile,
   RepoEvent,
@@ -324,7 +325,42 @@ const emptySshReport: SshReport = {
   generatedAt: now,
 };
 
+const sampleLocations: AppLocation[] = [
+  {
+    path: "/Applications/Git Events Monitor.app",
+    display: "/Applications/Git Events Monitor.app",
+  },
+  {
+    path: "/Users/dev/Library/Application Support/com.piecioshka.git-events-monitor",
+    display: "~/Library/Application Support/com.piecioshka.git-events-monitor",
+  },
+  {
+    path: "/Users/dev/Library/Preferences/com.piecioshka.git-events-monitor.plist",
+    display: "~/Library/Preferences/com.piecioshka.git-events-monitor.plist",
+  },
+  {
+    path: "/Users/dev/Library/Caches/com.piecioshka.git-events-monitor",
+    display: "~/Library/Caches/com.piecioshka.git-events-monitor",
+  },
+  {
+    path: "/Users/dev/Library/WebKit/com.piecioshka.git-events-monitor",
+    display: "~/Library/WebKit/com.piecioshka.git-events-monitor",
+  },
+];
+
 type Listener<T> = (value: T) => void;
+
+/** For the browser tests: the backend and the paths it was asked to show. */
+interface MockBackendHandle {
+  backend: Backend;
+  revealed: string[];
+}
+
+declare global {
+  interface Window {
+    mockBackend: MockBackendHandle;
+  }
+}
 
 export function createMockBackend(mode: string | null): Backend {
   let settings: Settings = {
@@ -360,7 +396,8 @@ export function createMockBackend(mode: string | null): Backend {
     snapshotListeners.forEach((listener) => listener(snapshot));
   };
 
-  return {
+  const revealed: string[] = [];
+  const backend: Backend = {
     getSettings: async () => settings,
     async saveSettings(next) {
       const ignoredChanged =
@@ -415,7 +452,17 @@ export function createMockBackend(mode: string | null): Backend {
         ),
       });
     },
-    uninstallApp: () => Promise.resolve(),
+    getLocations: () => Promise.resolve(sampleLocations),
+    // Like the real backend: only a listed path is shown.
+    async revealLocation(path) {
+      if (!sampleLocations.some((location) => location.path === path)) {
+        throw new Error("unknown location");
+      }
+      revealed.push(path);
+    },
+    // Like a development build of the real backend.
+    uninstallApp: () =>
+      Promise.reject(new Error("Uninstall works only in the installed app")),
     previewSound: () => Promise.resolve(),
     openGithubPage: async (url) => {
       window.open(url, "_blank");
@@ -445,4 +492,6 @@ export function createMockBackend(mode: string | null): Backend {
       return () => {};
     },
   };
+  window.mockBackend = { backend, revealed };
+  return backend;
 }

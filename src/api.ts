@@ -136,6 +136,21 @@ export interface AppInfo {
   commitTimestamp: number | null;
 }
 
+/** One place on the disk that holds files of the app. */
+export interface AppLocation {
+  path: string;
+  /** For people to read: inside the home folder it starts with `~`. */
+  display: string;
+}
+
+/** Texts of the native confirmation dialog of Uninstall. */
+export interface UninstallTexts {
+  message: string;
+  detail: string;
+  confirm: string;
+  cancel: string;
+}
+
 export interface Snapshot {
   repos: RepoStatus[];
   lastCheckAt: number | null;
@@ -196,8 +211,15 @@ export interface Backend {
   pushRepo(path: string): Promise<void>;
   getSshReport(): Promise<SshReport>;
   getAppInfo(): Promise<AppInfo>;
-  /** Removes the app and its data, then quits. */
-  uninstallApp(): Promise<void>;
+  /** The places that exist on this machine right now. */
+  getLocations(): Promise<AppLocation[]>;
+  /** Shows a listed location in Finder; rejects for any other path. */
+  revealLocation(path: string): Promise<void>;
+  /**
+   * Asks in a native dialog, moves the app and its data to the Trash, then
+   * quits. Resolves with false when cancelled; rejects outside the installed app.
+   */
+  uninstallApp(texts: UninstallTexts): Promise<boolean>;
   hideWindow(): Promise<void>;
   /** Opens the native folder picker; returns the chosen paths (empty when cancelled). */
   pickFolders(): Promise<string[]>;
@@ -224,7 +246,9 @@ const tauriBackend: Backend = {
   pushRepo: (path) => invoke<void>("push_repo", { path }),
   getSshReport: () => invoke<SshReport>("get_ssh_report"),
   getAppInfo: () => invoke<AppInfo>("get_app_info"),
-  uninstallApp: () => invoke<void>("uninstall_app"),
+  getLocations: () => invoke<AppLocation[]>("get_locations"),
+  revealLocation: (path) => invoke<void>("reveal_location", { path }),
+  uninstallApp: (texts) => invoke<boolean>("uninstall_app", { texts }),
   hideWindow: () => invoke<void>("hide_window"),
   async pickFolders() {
     // Keeps the window from hiding while the native dialog has focus.
