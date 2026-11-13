@@ -19,7 +19,7 @@ A macOS menu bar app that fetches every repository in your folders on its own an
 
 </div>
 
-![Git Events Monitor](screenshots/hero.png)
+![Git Events Monitor](docs/banner.png)
 
 ## Why Git Events Monitor? 💡
 
@@ -63,11 +63,11 @@ In the background it only fetches, so your working trees and local branches stay
 
 | Details of a repository | Settings |
 | --- | --- |
-| ![Repository details](screenshots/details-dark.png) | ![Settings](screenshots/settings-dark.png) |
+| ![Repository details](docs/screenshots/details-dark.png) | ![Settings](docs/screenshots/settings-dark.png) |
 | **Keyboard shortcuts** | **SSH keys** |
-| ![Cheat sheet](screenshots/cheatsheet-dark.png) | ![SSH keys](screenshots/ssh-dark.png) |
+| ![Cheat sheet](docs/screenshots/cheatsheet-dark.png) | ![SSH keys](docs/screenshots/ssh-dark.png) |
 | **Tree view** | **Events** |
-| ![Tree view](screenshots/tree-dark.png) | ![Events](screenshots/events-dark.png) |
+| ![Tree view](docs/screenshots/tree-dark.png) | ![Events](docs/screenshots/events-dark.png) |
 
 ## Requirements 💻
 
