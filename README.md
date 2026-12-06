@@ -71,11 +71,15 @@ In the background it only fetches, so your working trees and local branches stay
 
 ## Requirements 💻
 
-- macOS
+- macOS on Apple Silicon for the prebuilt release; other Macs can build from source
 
 ## Installation 📦
 
-There are no prebuilt releases yet. Build the app and copy it to Applications with one command:
+Download the latest release from [GitHub Releases](https://github.com/piecioshka/git-events-monitor/releases/latest):
+
+- `Git.Events.Monitor_<version>_aarch64.dmg` - disk image for Macs with Apple Silicon; open it and drag the app to Applications.
+
+You can also build the app yourself and copy it to Applications with one command:
 
 ```sh
 npm install
