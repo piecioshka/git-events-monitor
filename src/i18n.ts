@@ -107,7 +107,7 @@ const en = {
   sectionGeneral: "General",
   notificationsEnabled: "Notifications",
   trayVisible: "Menu bar icon",
-  launchAtLogin: "Launch at login",
+  launchAtLogin: "Open at login",
   windowWidth: "Window width",
   windowHeight: "Window height",
   heightShort: "Short",
