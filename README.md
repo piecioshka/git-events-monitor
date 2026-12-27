@@ -10,7 +10,6 @@ A macOS menu bar app that fetches every repository in your folders on its own an
 
 <!-- prettier-ignore-start -->
 [![github-ci](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/piecioshka/git-events-monitor/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-0.1.0-orange.svg)
 [![Platforms](https://img.shields.io/badge/platforms-macOS-lightgrey?logo=apple)](#requirements-)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
 [![Menu bar](https://img.shields.io/badge/lives%20in-menu%20bar-blue)](#features-)
